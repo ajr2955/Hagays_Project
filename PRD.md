@@ -59,12 +59,12 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As an admin, I want to authenticate with Google so the system can access my calendar and send emails.
 
 **Acceptance Criteria:**
-- [ ] `GET /api/auth/google` redirects to Google OAuth consent screen
-- [ ] Requests scopes: `calendar.readonly`, `gmail.send`
-- [ ] `GET /api/auth/google/callback` exchanges code for tokens
-- [ ] Tokens are saved to `google_tokens` table
-- [ ] Endpoint returns success/failure status
-- [ ] Typecheck passes
+- [x] `GET /api/auth/google` redirects to Google OAuth consent screen
+- [x] Requests scopes: `calendar.readonly`, `gmail.send`
+- [x] `GET /api/auth/google/callback` exchanges code for tokens
+- [x] Tokens are saved to `google_tokens` table
+- [x] Endpoint returns success/failure status
+- [x] Typecheck passes
 
 ---
 

@@ -6,9 +6,25 @@
 - Using gen_random_uuid() for UUID generation (PostgreSQL built-in)
 - ENUM types need to be created before tables that use them
 - Unique constraint named `unique_notification` on (session_id, type, channel)
-
 - Single-row pattern achieved via CHECK constraint (id = 1) with DEFAULT 1
+- Express routes need `.js` extension in imports when using nodenext module resolution
+- googleapis package provides OAuth2 client with getToken() and generateAuthUrl() methods
+- Use ON CONFLICT DO UPDATE for upsert pattern with single-row token storage
 
+---
+
+## Iteration 3 — US-003: Implement Google OAuth flow endpoint
+- **What was done:** Created Express server with Google OAuth routes and token management service
+- **Files affected:**
+  - backend/src/index.ts - Express server entry point
+  - backend/src/routes/auth.ts - OAuth routes (/api/auth/google and callback)
+  - backend/src/services/googleAuth.ts - Token management service
+  - package.json - Added express, googleapis, @types/express dependencies
+- **Learnings for next cycles:**
+  - OAuth2 scopes are calendar.readonly and gmail.send
+  - Use `prompt: 'consent'` and `access_type: 'offline'` to ensure refresh_token is provided
+  - Token upsert uses ON CONFLICT (id) DO UPDATE for single-row pattern
+  - Express response methods don't need explicit return, but explicit return after res.json() prevents further execution
 ---
 
 ## Iteration 2 — US-002: Create Google OAuth token storage
