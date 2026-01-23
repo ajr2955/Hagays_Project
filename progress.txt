@@ -1,0 +1,25 @@
+# Progress Log
+
+## Learnings
+(Notes discovered during implementation)
+- TypeScript config uses "nodenext" module resolution for Node.js compatibility
+- Using gen_random_uuid() for UUID generation (PostgreSQL built-in)
+- ENUM types need to be created before tables that use them
+- Unique constraint named `unique_notification` on (session_id, type, channel)
+
+---
+
+## Iteration 1 — US-001: Initialize PostgreSQL database schema
+- **What was done:** Created complete database schema migration with all three tables (patients, calendar_sessions, notifications) and their ENUMs
+- **Files affected:**
+  - backend/src/db/config.ts - Database connection configuration
+  - backend/src/db/migrate.ts - Migration runner
+  - migrations/001_initial_schema.ts - Schema migration with up/down functions
+  - tsconfig.json - TypeScript configuration
+  - package.json - Added build/typecheck/migrate scripts
+  - .env.example - Environment variables template
+- **Learnings for next cycles:**
+  - Use `DO $$ BEGIN ... EXCEPTION WHEN duplicate_object THEN null; END $$` for idempotent ENUM creation
+  - Build output goes to dist/ folder, migrations are imported from there
+  - Migration tracking table prevents duplicate runs
+---
