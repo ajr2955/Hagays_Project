@@ -13,7 +13,24 @@
 - Express v5 types `req.params.id` as `string | string[]`, cast with `as string` for single param routes
 - Dynamic UPDATE queries can be built by accumulating fields and values arrays with parameterized placeholders
 - Use LOWER() for case-insensitive matching in PostgreSQL queries
+- Google Calendar API: use `showDeleted: true` to include canceled events for status updates
+- Calendar events have `dateTime` (specific time) or `date` (all-day) in start/end objects
+- Use ON CONFLICT (google_event_id) DO UPDATE for session upsert pattern
+- Google Calendar API uses pagination with `nextPageToken` for large result sets
 
+---
+
+## Iteration 8 — US-008: Implement Calendar Sync Service
+- **What was done:** Created service to sync Google Calendar events, extract patient names, match to patients, and upsert sessions
+- **Files affected:**
+  - backend/src/services/calendarSync.ts - New service with syncCalendar() function
+- **Learnings for next cycles:**
+  - Google Calendar API `events.list()` options: timeMin, timeMax, timeZone, singleEvents, orderBy, maxResults, pageToken, showDeleted
+  - Use `singleEvents: true` to expand recurring events into individual instances
+  - Event status 'cancelled' (British spelling) indicates canceled events
+  - Events may have `dateTime` (with timezone) or `date` (all-day) - need to handle both
+  - `getAuthenticatedClient()` returns null if no valid tokens - handle this case early
+  - Return `SyncResult` object with success flag, sessionsProcessed count, and optional error message
 ---
 
 ## Iteration 7 — US-007: Implement patient matching utility

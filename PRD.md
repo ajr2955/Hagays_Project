@@ -131,16 +131,16 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As a system, I want to sync calendar events periodically so sessions are always up-to-date.
 
 **Acceptance Criteria:**
-- [ ] Service fetches events from Google Calendar API for next 14 days
-- [ ] Uses Asia/Jerusalem timezone for all date calculations
-- [ ] For each event, upserts `calendar_sessions` by `google_event_id`
-- [ ] Stores `summary`, `start_at`, `end_at`, updates `last_seen_at`
-- [ ] Extracts patient name using parser utility (US-006)
-- [ ] Matches to patient using matcher utility (US-007)
-- [ ] Sets `patient_id` if matched, null otherwise
-- [ ] Detects canceled events and sets `status = canceled`
-- [ ] Service can be triggered manually or by scheduler
-- [ ] Typecheck passes
+- [x] Service fetches events from Google Calendar API for next 14 days
+- [x] Uses Asia/Jerusalem timezone for all date calculations
+- [x] For each event, upserts `calendar_sessions` by `google_event_id`
+- [x] Stores `summary`, `start_at`, `end_at`, updates `last_seen_at`
+- [x] Extracts patient name using parser utility (US-006)
+- [x] Matches to patient using matcher utility (US-007)
+- [x] Sets `patient_id` if matched, null otherwise
+- [x] Detects canceled events and sets `status = canceled`
+- [x] Service can be triggered manually or by scheduler
+- [x] Typecheck passes
 
 ---
 
