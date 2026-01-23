@@ -164,16 +164,16 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As a system, I want to send reminder emails so patients are notified before sessions.
 
 **Acceptance Criteria:**
-- [ ] Service queries notifications where: `status = pending`, `scheduled_for <= now`, `retry_count < 3`
-- [ ] Sends email via Gmail API from ajr2955@gmail.com
-- [ ] Email to: patient's email address
-- [ ] Email subject: "Session Reminder"
-- [ ] Email body (24h): "Reminder: You have a session tomorrow at [time in HH:MM format, Asia/Jerusalem]"
-- [ ] Email body (2h): "Reminder: You have a session in 2 hours at [time in HH:MM format, Asia/Jerusalem]"
-- [ ] On success: set `status = sent`, `sent_at = now`
-- [ ] On failure: increment `retry_count`, set `error_text`
-- [ ] Service can be triggered manually or by scheduler
-- [ ] Typecheck passes
+- [x] Service queries notifications where: `status = pending`, `scheduled_for <= now`, `retry_count < 3`
+- [x] Sends email via Gmail API from ajr2955@gmail.com
+- [x] Email to: patient's email address
+- [x] Email subject: "Session Reminder"
+- [x] Email body (24h): "Reminder: You have a session tomorrow at [time in HH:MM format, Asia/Jerusalem]"
+- [x] Email body (2h): "Reminder: You have a session in 2 hours at [time in HH:MM format, Asia/Jerusalem]"
+- [x] On success: set `status = sent`, `sent_at = now`
+- [x] On failure: increment `retry_count`, set `error_text`
+- [x] Service can be triggered manually or by scheduler
+- [x] Typecheck passes
 
 ---
 

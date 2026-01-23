@@ -18,6 +18,25 @@
 - Use ON CONFLICT (google_event_id) DO UPDATE for session upsert pattern
 - Google Calendar API uses pagination with `nextPageToken` for large result sets
 
+- Gmail API: use `users.messages.send` with `userId: 'me'` to send emails
+- Email must be base64 URL-safe encoded with proper MIME headers
+- Intl.DateTimeFormat with timeZone option formats dates in specific timezone
+
+---
+
+## Iteration 10 — US-010: Implement Email Worker Service
+- **What was done:** Created service to send pending email reminders via Gmail API
+- **Files affected:**
+  - backend/src/services/emailWorker.ts - New service with sendPendingEmails() function
+- **Learnings for next cycles:**
+  - Gmail API raw message format requires base64 URL-safe encoding (replace +/= chars)
+  - Email MIME structure: To, Content-Type, MIME-Version, Subject headers then blank line then body
+  - Use Intl.DateTimeFormat with timeZone: 'Asia/Jerusalem' for timezone-aware formatting
+  - Join notifications with patients and calendar_sessions tables to get email and session time
+  - Query only notifications with retry_count < MAX_RETRIES (3)
+  - On success: set status='sent' and sent_at=NOW()
+  - On failure: increment retry_count and set error_text (status remains 'pending')
+  - gmail.users.messages.send({ userId: 'me', requestBody: { raw: encodedMessage } })
 ---
 
 ## Iteration 9 — US-009: Implement Scheduler Service for reminders
