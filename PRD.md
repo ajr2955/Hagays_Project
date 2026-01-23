@@ -149,13 +149,13 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As a system, I want to create reminder notifications so patients receive timely emails.
 
 **Acceptance Criteria:**
-- [ ] Service queries sessions where: `status = scheduled`, `start_at > now`, `patient_id IS NOT NULL`
-- [ ] For each session, calculates: `T1 = start_at - 24 hours`, `T2 = start_at - 2 hours`
-- [ ] Creates notification records with `status = pending`, `scheduled_for = T1 or T2`
-- [ ] Uses unique constraint to prevent duplicates (skips if exists)
-- [ ] Only creates notifications where `scheduled_for > now`
-- [ ] Service can be triggered manually or by scheduler
-- [ ] Typecheck passes
+- [x] Service queries sessions where: `status = scheduled`, `start_at > now`, `patient_id IS NOT NULL`
+- [x] For each session, calculates: `T1 = start_at - 24 hours`, `T2 = start_at - 2 hours`
+- [x] Creates notification records with `status = pending`, `scheduled_for = T1 or T2`
+- [x] Uses unique constraint to prevent duplicates (skips if exists)
+- [x] Only creates notifications where `scheduled_for > now`
+- [x] Service can be triggered manually or by scheduler
+- [x] Typecheck passes
 
 ---
 

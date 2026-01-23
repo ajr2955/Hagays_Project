@@ -20,6 +20,19 @@
 
 ---
 
+## Iteration 9 — US-009: Implement Scheduler Service for reminders
+- **What was done:** Created service to schedule reminder notifications for upcoming patient sessions
+- **Files affected:**
+  - backend/src/services/reminderScheduler.ts - New service with scheduleReminders() function
+- **Learnings for next cycles:**
+  - Use `ON CONFLICT ... DO NOTHING` to skip duplicate notifications without error
+  - Check result.length to determine if INSERT with ON CONFLICT actually created a row
+  - Filter sessions with `start_at > NOW()` and `patient_id IS NOT NULL` for reminder eligibility
+  - Calculate reminder times by subtracting hours from start_at using setHours()
+  - Only create notifications where `scheduled_for > now` to avoid past reminders
+  - Return SchedulerResult with success flag and notificationsCreated count
+---
+
 ## Iteration 8 — US-008: Implement Calendar Sync Service
 - **What was done:** Created service to sync Google Calendar events, extract patient names, match to patients, and upsert sessions
 - **Files affected:**
