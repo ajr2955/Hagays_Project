@@ -24,6 +24,18 @@
 
 ---
 
+## Iteration 11 — US-011: Implement failure alert email
+- **What was done:** Extended email worker service to mark notifications as permanently failed after 3 retries and send alert emails to admin
+- **Files affected:**
+  - backend/src/services/emailWorker.ts - Added failure alert functionality
+- **Learnings for next cycles:**
+  - Use RETURNING clause in UPDATE to get the new retry_count in one query
+  - Alert email format: subject "Reminder Failed: {patient}", body with session date/time and error
+  - Use console.error for logging alert failures (doesn't throw, doesn't block worker)
+  - en-CA locale with Intl.DateTimeFormat gives YYYY-MM-DD format
+  - Separate function for marking status='failed' keeps single responsibility
+---
+
 ## Iteration 10 — US-010: Implement Email Worker Service
 - **What was done:** Created service to send pending email reminders via Gmail API
 - **Files affected:**

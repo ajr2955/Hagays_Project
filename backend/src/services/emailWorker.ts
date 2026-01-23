@@ -4,6 +4,7 @@ import { getAuthenticatedClient } from './googleAuth.js';
 
 const TIMEZONE = 'Asia/Jerusalem';
 const MAX_RETRIES = 3;
+const ADMIN_EMAIL = 'ajr2955@gmail.com';
 
 interface NotificationWithPatient {
   id: string;
@@ -123,17 +124,80 @@ async function markNotificationSent(notificationId: string): Promise<void> {
 /**
  * Updates notification after failed send.
  * Increments retry_count and stores error message.
+ * Returns the new retry_count after incrementing.
  */
 async function markNotificationFailed(
   notificationId: string,
   errorText: string
+): Promise<number> {
+  const result = await query<{ retry_count: number }>(
+    `UPDATE notifications
+     SET retry_count = retry_count + 1, error_text = $1
+     WHERE id = $2
+     RETURNING retry_count`,
+    [errorText, notificationId]
+  );
+  return result[0]?.retry_count ?? MAX_RETRIES;
+}
+
+/**
+ * Marks notification as permanently failed.
+ */
+async function markNotificationPermanentlyFailed(
+  notificationId: string
 ): Promise<void> {
   await query(
     `UPDATE notifications
-     SET retry_count = retry_count + 1, error_text = $1
-     WHERE id = $2`,
-    [errorText, notificationId]
+     SET status = 'failed'
+     WHERE id = $1`,
+    [notificationId]
   );
+}
+
+/**
+ * Formats date to YYYY-MM-DD at HH:MM in Asia/Jerusalem timezone.
+ */
+function formatDateTimeInTimezone(date: Date): string {
+  const dateStr = new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: TIMEZONE,
+  }).format(date);
+
+  const timeStr = formatTimeInTimezone(date);
+
+  return `${dateStr} at ${timeStr}`;
+}
+
+/**
+ * Creates and sends alert email to admin when a reminder permanently fails.
+ * Returns true if alert was sent successfully, false otherwise.
+ * Alert failures are logged but do not throw.
+ */
+async function sendFailureAlertEmail(
+  gmail: ReturnType<typeof google.gmail>,
+  patientName: string,
+  sessionStartAt: Date,
+  errorText: string
+): Promise<boolean> {
+  const subject = `Reminder Failed: ${patientName}`;
+  const dateTimeStr = formatDateTimeInTimezone(sessionStartAt);
+  const body = `Failed to send reminder for session on ${dateTimeStr}.
+Patient: ${patientName}
+Error: ${errorText}`;
+
+  try {
+    await sendEmail(gmail, ADMIN_EMAIL, subject, body);
+    return true;
+  } catch (error) {
+    // Log the error but don't throw - alert failure should not block worker
+    console.error(
+      'Failed to send failure alert email:',
+      error instanceof Error ? error.message : error
+    );
+    return false;
+  }
 }
 
 /**
@@ -191,8 +255,20 @@ export async function sendPendingEmails(): Promise<EmailWorkerResult> {
         emailsSent++;
       } catch (error) {
         const errorText = error instanceof Error ? error.message : 'Unknown error';
-        await markNotificationFailed(notification.id, errorText);
+        const newRetryCount = await markNotificationFailed(notification.id, errorText);
         emailsFailed++;
+
+        // Check if notification has reached max retries and permanently failed
+        if (newRetryCount >= MAX_RETRIES) {
+          await markNotificationPermanentlyFailed(notification.id);
+          // Send alert email to admin (failure is logged but doesn't block worker)
+          await sendFailureAlertEmail(
+            gmail,
+            notification.patient_name,
+            new Date(notification.session_start_at),
+            errorText
+          );
+        }
       }
     }
 

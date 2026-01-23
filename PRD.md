@@ -182,12 +182,12 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As an admin, I want to receive an email when a reminder permanently fails so I can take action.
 
 **Acceptance Criteria:**
-- [ ] When notification reaches `retry_count = 3` and still fails, mark `status = failed`
-- [ ] Send alert email to ajr2955@gmail.com
-- [ ] Alert subject: "Reminder Failed: [patient name]"
-- [ ] Alert body includes: patient name, session date/time, error message
-- [ ] Alert sending failure is logged but does not block worker
-- [ ] Typecheck passes
+- [x] When notification reaches `retry_count = 3` and still fails, mark `status = failed`
+- [x] Send alert email to ajr2955@gmail.com
+- [x] Alert subject: "Reminder Failed: [patient name]"
+- [x] Alert body includes: patient name, session date/time, error message
+- [x] Alert sending failure is logged but does not block worker
+- [x] Typecheck passes
 
 ---
 
