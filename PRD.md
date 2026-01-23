@@ -118,11 +118,11 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As a developer, I want a utility to match extracted names to patients so sessions can be linked.
 
 **Acceptance Criteria:**
-- [ ] Function accepts extracted name, returns matching patient_id or null
-- [ ] Performs case-insensitive exact match against `patients.name_display`
-- [ ] Only matches active patients (`is_active = true`)
-- [ ] Returns null if no match found
-- [ ] Typecheck passes
+- [x] Function accepts extracted name, returns matching patient_id or null
+- [x] Performs case-insensitive exact match against `patients.name_display`
+- [x] Only matches active patients (`is_active = true`)
+- [x] Returns null if no match found
+- [x] Typecheck passes
 
 ---
 

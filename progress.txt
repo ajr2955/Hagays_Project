@@ -12,7 +12,19 @@
 - Use ON CONFLICT DO UPDATE for upsert pattern with single-row token storage
 - Express v5 types `req.params.id` as `string | string[]`, cast with `as string` for single param routes
 - Dynamic UPDATE queries can be built by accumulating fields and values arrays with parameterized placeholders
+- Use LOWER() for case-insensitive matching in PostgreSQL queries
 
+---
+
+## Iteration 7 — US-007: Implement patient matching utility
+- **What was done:** Created utility function to match extracted names to patients in the database
+- **Files affected:**
+  - backend/src/utils/patientMatcher.ts - New utility with matchPatientByName() function
+- **Learnings for next cycles:**
+  - Use LOWER() on both sides for case-insensitive comparison: `LOWER(name_display) = LOWER($1)`
+  - Filter by `is_active = true` to only match active patients
+  - Return null for empty/null input before querying database
+  - Use nullish coalescing (`??`) with optional chaining for safe null handling: `result[0]?.id ?? null`
 ---
 
 ## Iteration 6 — US-006: Implement event title parser utility
