@@ -47,10 +47,10 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As a developer, I want OAuth tokens stored securely so the system can access Google APIs persistently.
 
 **Acceptance Criteria:**
-- [ ] Create `google_tokens` table with columns: `id` (INTEGER, PK), `access_token` (TEXT), `refresh_token` (TEXT), `expiry_date` (BIGINT), `created_at` (TIMESTAMP), `updated_at` (TIMESTAMP)
-- [ ] Table supports single-row storage pattern (only one Google account)
-- [ ] Migration runs successfully
-- [ ] Typecheck passes
+- [x] Create `google_tokens` table with columns: `id` (INTEGER, PK), `access_token` (TEXT), `refresh_token` (TEXT), `expiry_date` (BIGINT), `created_at` (TIMESTAMP), `updated_at` (TIMESTAMP)
+- [x] Table supports single-row storage pattern (only one Google account)
+- [x] Migration runs successfully
+- [x] Typecheck passes
 
 ---
 

@@ -7,6 +7,18 @@
 - ENUM types need to be created before tables that use them
 - Unique constraint named `unique_notification` on (session_id, type, channel)
 
+- Single-row pattern achieved via CHECK constraint (id = 1) with DEFAULT 1
+
+---
+
+## Iteration 2 — US-002: Create Google OAuth token storage
+- **What was done:** Created migration for google_tokens table with single-row storage pattern
+- **Files affected:**
+  - migrations/002_google_tokens.ts - New migration for OAuth tokens table
+  - backend/src/db/migrate.ts - Added new migration to list
+- **Learnings for next cycles:**
+  - CHECK constraint with DEFAULT enforces single-row pattern: `id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1)`
+  - Migration list in migrate.ts must be updated manually when adding new migrations
 ---
 
 ## Iteration 1 — US-001: Initialize PostgreSQL database schema

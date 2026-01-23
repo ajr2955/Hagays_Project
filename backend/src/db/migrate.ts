@@ -33,7 +33,7 @@ async function runMigrations(): Promise<void> {
   const appliedMigrations = new Set(result.rows.map(row => row.name));
 
   // Import and run migrations
-  const migrationFiles = ['001_initial_schema'];
+  const migrationFiles = ['001_initial_schema', '002_google_tokens'];
 
   for (const migrationName of migrationFiles) {
     if (appliedMigrations.has(migrationName)) {
