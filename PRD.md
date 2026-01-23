@@ -86,14 +86,14 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As an admin, I want API endpoints to manage patients so I can add, edit, and deactivate them.
 
 **Acceptance Criteria:**
-- [ ] `POST /api/patients` creates a new patient, returns created patient
-- [ ] `GET /api/patients` returns all patients (include inactive, sorted by name)
-- [ ] `GET /api/patients/:id` returns single patient by ID
-- [ ] `PUT /api/patients/:id` updates patient fields
-- [ ] `PATCH /api/patients/:id/deactivate` sets `is_active = false`
-- [ ] Validation: `name_display` and `email` are required
-- [ ] `updated_at` is set on every update
-- [ ] Typecheck passes
+- [x] `POST /api/patients` creates a new patient, returns created patient
+- [x] `GET /api/patients` returns all patients (include inactive, sorted by name)
+- [x] `GET /api/patients/:id` returns single patient by ID
+- [x] `PUT /api/patients/:id` updates patient fields
+- [x] `PATCH /api/patients/:id/deactivate` sets `is_active = false`
+- [x] Validation: `name_display` and `email` are required
+- [x] `updated_at` is set on every update
+- [x] Typecheck passes
 
 ---
 

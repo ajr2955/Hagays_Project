@@ -10,7 +10,23 @@
 - Express routes need `.js` extension in imports when using nodenext module resolution
 - googleapis package provides OAuth2 client with getToken() and generateAuthUrl() methods
 - Use ON CONFLICT DO UPDATE for upsert pattern with single-row token storage
+- Express v5 types `req.params.id` as `string | string[]`, cast with `as string` for single param routes
+- Dynamic UPDATE queries can be built by accumulating fields and values arrays with parameterized placeholders
 
+---
+
+## Iteration 5 — US-005: Create patient CRUD API endpoints
+- **What was done:** Created patient CRUD API with all endpoints: POST, GET (all), GET (by ID), PUT, and PATCH (deactivate)
+- **Files affected:**
+  - backend/src/services/patientService.ts - New service with CRUD operations
+  - backend/src/routes/patients.ts - New routes for patient endpoints
+  - backend/src/index.ts - Mounted patient routes
+- **Learnings for next cycles:**
+  - Use dynamic field building for UPDATE operations to only update provided fields
+  - Express v5 params type is `string | string[]`, need `as string` cast for single params
+  - Return 201 status for successful POST creation
+  - Use `updated_at = NOW()` in UPDATE queries to track modifications
+  - Validation for required fields should return 400 with clear error message
 ---
 
 ## Iteration 4 — US-004: Implement token refresh utility
