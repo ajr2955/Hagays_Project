@@ -83,3 +83,56 @@ export async function hasValidTokens(): Promise<boolean> {
   const tokens = await getStoredTokens();
   return tokens !== null && tokens.access_token !== null;
 }
+
+/**
+ * Token refresh utility - checks expiry and refreshes if needed.
+ * Returns an authenticated OAuth2 client ready for API calls.
+ * This is reusable by Calendar and Gmail services.
+ */
+export async function getAuthenticatedClient(): Promise<ReturnType<typeof getOAuth2Client> | null> {
+  const tokens = await getStoredTokens();
+
+  if (!tokens || !tokens.access_token || !tokens.refresh_token) {
+    return null;
+  }
+
+  const oauth2Client = getOAuth2Client();
+
+  // Set credentials on the client
+  oauth2Client.setCredentials({
+    access_token: tokens.access_token,
+    refresh_token: tokens.refresh_token,
+    expiry_date: tokens.expiry_date ? Number(tokens.expiry_date) : undefined,
+  });
+
+  // Check if token is expired or will expire in the next 5 minutes
+  const expiryDate = tokens.expiry_date ? Number(tokens.expiry_date) : null;
+  const bufferMs = 5 * 60 * 1000; // 5 minutes buffer
+  const isExpired = expiryDate !== null && Date.now() >= expiryDate - bufferMs;
+
+  if (isExpired) {
+    try {
+      // Use refresh_token to obtain new access_token
+      const { credentials } = await oauth2Client.refreshAccessToken();
+
+      if (!credentials.access_token) {
+        return null;
+      }
+
+      // Update stored tokens after refresh
+      await saveTokens(
+        credentials.access_token,
+        credentials.refresh_token || tokens.refresh_token, // Keep existing refresh token if not provided
+        credentials.expiry_date || null
+      );
+
+      // Update client with new credentials
+      oauth2Client.setCredentials(credentials);
+    } catch (error) {
+      // Refresh failed - token may be revoked
+      return null;
+    }
+  }
+
+  return oauth2Client;
+}

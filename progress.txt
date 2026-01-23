@@ -13,6 +13,18 @@
 
 ---
 
+## Iteration 4 — US-004: Implement token refresh utility
+- **What was done:** Added getAuthenticatedClient() utility function that checks token expiry and auto-refreshes using refresh_token
+- **Files affected:**
+  - backend/src/services/googleAuth.ts - Added getAuthenticatedClient() function
+- **Learnings for next cycles:**
+  - Use 5-minute buffer before expiry to proactively refresh tokens
+  - OAuth2 client's refreshAccessToken() returns new credentials
+  - Keep existing refresh_token if new one not provided in refresh response
+  - setCredentials() updates the OAuth2 client with tokens
+  - Calendar and Gmail services should call getAuthenticatedClient() to get a ready-to-use authenticated client
+---
+
 ## Iteration 3 — US-003: Implement Google OAuth flow endpoint
 - **What was done:** Created Express server with Google OAuth routes and token management service
 - **Files affected:**

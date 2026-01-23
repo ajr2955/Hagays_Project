@@ -73,11 +73,11 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As a developer, I want tokens auto-refreshed so API calls don't fail due to expiration.
 
 **Acceptance Criteria:**
-- [ ] Create utility function that checks token expiry before API calls
-- [ ] If token expired, use refresh_token to obtain new access_token
-- [ ] Update stored tokens after refresh
-- [ ] Utility is reusable by Calendar and Gmail services
-- [ ] Typecheck passes
+- [x] Create utility function that checks token expiry before API calls
+- [x] If token expired, use refresh_token to obtain new access_token
+- [x] Update stored tokens after refresh
+- [x] Utility is reusable by Calendar and Gmail services
+- [x] Typecheck passes
 
 ---
 
