@@ -15,6 +15,21 @@
 
 ---
 
+## Iteration 6 — US-006: Implement event title parser utility
+- **What was done:** Created utility function to extract patient names from Google Calendar event titles with comprehensive test coverage
+- **Files affected:**
+  - backend/src/utils/eventTitleParser.ts - New utility with extractPatientName() function
+  - backend/src/utils/eventTitleParser.test.ts - Unit tests (30 tests covering all parsing rules)
+  - package.json - Added vitest test framework and test script
+- **Learnings for next cycles:**
+  - Delimiter priority matters: check dash before colon before pipe
+  - Prefix matching should be case-insensitive
+  - Use regex for trailing context removal: `/\s*\([^)]*\)\s*$/`
+  - Normalize whitespace with trim() and replace(/\s+/g, ' ')
+  - vitest works well with TypeScript out of the box
+  - Test files can use .test.ts extension and import with .js extension for nodenext module resolution
+---
+
 ## Iteration 5 — US-005: Create patient CRUD API endpoints
 - **What was done:** Created patient CRUD API with all endpoints: POST, GET (all), GET (by ID), PUT, and PATCH (deactivate)
 - **Files affected:**

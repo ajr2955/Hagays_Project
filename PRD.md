@@ -102,14 +102,14 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As a developer, I want a utility to extract patient names from event titles so sessions can be matched to patients.
 
 **Acceptance Criteria:**
-- [ ] Function accepts event summary string, returns extracted name
-- [ ] Tries delimiter split first (delimiters: `-`, `:`, `|`), takes right-hand side
-- [ ] Falls back to removing known prefixes: "Couples Therapy", "Individual Therapy", "Coaching", "Session"
-- [ ] Normalizes result: trim whitespace, collapse multiple spaces
-- [ ] Removes trailing context like `(Zoom)`, `(in-person)`, etc.
-- [ ] Returns null if no name can be extracted
-- [ ] Unit tests cover all parsing rules
-- [ ] Typecheck passes
+- [x] Function accepts event summary string, returns extracted name
+- [x] Tries delimiter split first (delimiters: `-`, `:`, `|`), takes right-hand side
+- [x] Falls back to removing known prefixes: "Couples Therapy", "Individual Therapy", "Coaching", "Session"
+- [x] Normalizes result: trim whitespace, collapse multiple spaces
+- [x] Removes trailing context like `(Zoom)`, `(in-person)`, etc.
+- [x] Returns null if no name can be extracted
+- [x] Unit tests cover all parsing rules
+- [x] Typecheck passes
 
 ---
 
