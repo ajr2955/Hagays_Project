@@ -196,12 +196,12 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As a system, I want services to run on intervals so the system operates autonomously.
 
 **Acceptance Criteria:**
-- [ ] Calendar Sync runs every 5 minutes
-- [ ] Scheduler Service runs every 5 minutes
-- [ ] Email Worker runs every 1 minute
-- [ ] Jobs are configured via constants (easy to adjust)
-- [ ] Jobs run independently (one job's failure doesn't block others)
-- [ ] Typecheck passes
+- [x] Calendar Sync runs every 5 minutes
+- [x] Scheduler Service runs every 5 minutes
+- [x] Email Worker runs every 1 minute
+- [x] Jobs are configured via constants (easy to adjust)
+- [x] Jobs run independently (one job's failure doesn't block others)
+- [x] Typecheck passes
 
 ---
 
