@@ -15,6 +15,7 @@ The system runs on a local machine, requires no authentication for the admin UI,
 - Provide admin UI to manage patients and monitor reminder delivery
 - Surface unmatched sessions for admin review
 - Retry failed emails up to 3 times, then alert admin via email
+- Provide a monthly sessions summary feature (per patient and in bulk) driven by the latest Google Calendar sync: patient monthly sessions      view, Excel exports, and admin-triggered monthly summary emails.
 
 ## Technical Stack
 
@@ -210,10 +211,10 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As an admin, I want to check if Google is connected so I know the system is operational.
 
 **Acceptance Criteria:**
-- [ ] `GET /api/auth/status` returns `{ connected: boolean, email: string | null }`
-- [ ] Returns `connected: true` if valid tokens exist
-- [ ] Returns the Google account email if connected
-- [ ] Typecheck passes
+- [x] `GET /api/auth/status` returns `{ connected: boolean, email: string | null }`
+- [x] Returns `connected: true` if valid tokens exist
+- [x] Returns the Google account email if connected
+- [x] Typecheck passes
 
 ---
 
@@ -222,10 +223,10 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As an admin, I want to see unmatched sessions so I can add missing patients.
 
 **Acceptance Criteria:**
-- [ ] `GET /api/sessions/unmatched` returns sessions where `patient_id IS NULL` and `status = scheduled` and `start_at > now`
-- [ ] Returns: `id`, `summary`, `start_at`, `end_at`
-- [ ] Sorted by `start_at` ascending
-- [ ] Typecheck passes
+- [x] `GET /api/sessions/unmatched` returns sessions where `patient_id IS NULL` and `status = scheduled` and `start_at > now`
+- [x] Returns: `id`, `summary`, `start_at`, `end_at`
+- [x] Sorted by `start_at` ascending
+- [x] Typecheck passes
 
 ---
 
@@ -234,12 +235,12 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As an admin, I want to see a patient's upcoming sessions and reminder statuses.
 
 **Acceptance Criteria:**
-- [ ] `GET /api/patients/:id/sessions` returns upcoming sessions for patient
-- [ ] Filters to `start_at > now` and `status = scheduled`
-- [ ] Includes nested `notifications` array for each session
-- [ ] Notification includes: `type`, `status`, `scheduled_for`, `sent_at`, `error_text`
-- [ ] Sorted by `start_at` ascending
-- [ ] Typecheck passes
+- [x] `GET /api/patients/:id/sessions` returns upcoming sessions for patient
+- [x] Filters to `start_at > now` and `status = scheduled`
+- [x] Includes nested `notifications` array for each session
+- [x] Notification includes: `type`, `status`, `scheduled_for`, `sent_at`, `error_text`
+- [x] Sorted by `start_at` ascending
+- [x] Typecheck passes
 
 ---
 
@@ -248,11 +249,11 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As an admin, I want to search patients by name, email, or phone.
 
 **Acceptance Criteria:**
-- [ ] `GET /api/patients/search?q=term` searches across `name_display`, `email`, `phone`
-- [ ] Search is case-insensitive partial match
-- [ ] Returns matching patients with same fields as `GET /api/patients`
-- [ ] Returns empty array if no matches
-- [ ] Typecheck passes
+- [x] `GET /api/patients/search?q=term` searches across `name_display`, `email`, `phone`
+- [x] Search is case-insensitive partial match
+- [x] Returns matching patients with same fields as `GET /api/patients`
+- [x] Returns empty array if no matches
+- [x] Typecheck passes
 
 ---
 
@@ -261,12 +262,12 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As a developer, I want the React app structure so admin screens can be built.
 
 **Acceptance Criteria:**
-- [ ] Create React app with routing (react-router-dom)
-- [ ] Two routes: `/patients` (Screen A), `/monitoring` (Screen B)
-- [ ] Navigation between screens via sidebar or header nav
-- [ ] Default route redirects to `/patients`
-- [ ] Typecheck passes
-- [ ] Verify changes work in browser
+- [x] Create React app with routing (react-router-dom)
+- [x] Two routes: `/patients` (Screen A), `/monitoring` (Screen B)
+- [x] Navigation between screens via sidebar or header nav
+- [x] Default route redirects to `/patients`
+- [x] Typecheck passes
+- [x] Verify changes work in browser
 
 ---
 
@@ -275,12 +276,12 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As an admin, I want to see all patients in a table so I can manage them.
 
 **Acceptance Criteria:**
-- [ ] Table displays columns: Name, Email, Phone, Hourly Rate, Active
-- [ ] Active column shows Yes/No or checkmark
-- [ ] Fetches data from `GET /api/patients` on mount
-- [ ] Shows loading state while fetching
-- [ ] Typecheck passes
-- [ ] Verify changes work in browser
+- [x] Table displays columns: Name, Email, Phone, Hourly Rate, Active
+- [x] Active column shows Yes/No or checkmark
+- [x] Fetches data from `GET /api/patients` on mount
+- [x] Shows loading state while fetching
+- [x] Typecheck passes
+- [x] Verify changes work in browser
 
 ---
 
@@ -289,13 +290,13 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As an admin, I want to add new patients so they can be matched to sessions.
 
 **Acceptance Criteria:**
-- [ ] "Add Patient" button opens a form (modal or inline)
-- [ ] Form fields: Name (required), Email (required), Phone, Hourly Rate
-- [ ] Submit calls `POST /api/patients`
-- [ ] On success, refreshes patient list and closes form
-- [ ] Shows validation errors if required fields missing
-- [ ] Typecheck passes
-- [ ] Verify changes work in browser
+- [x] "Add Patient" button opens a form (modal or inline)
+- [x] Form fields: Name (required), Email (required), Phone, Hourly Rate
+- [x] Submit calls `POST /api/patients`
+- [x] On success, refreshes patient list and closes form
+- [x] Shows validation errors if required fields missing
+- [x] Typecheck passes
+- [x] Verify changes work in browser
 
 ---
 
@@ -304,12 +305,12 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As an admin, I want to edit patient details so I can correct mistakes.
 
 **Acceptance Criteria:**
-- [ ] "Edit" action on each table row opens edit form
-- [ ] Form pre-populated with current values
-- [ ] Submit calls `PUT /api/patients/:id`
-- [ ] On success, refreshes patient list and closes form
-- [ ] Typecheck passes
-- [ ] Verify changes work in browser
+- [x] "Edit" action on each table row opens edit form
+- [x] Form pre-populated with current values
+- [x] Submit calls `PUT /api/patients/:id`
+- [x] On success, refreshes patient list and closes form
+- [x] Typecheck passes
+- [x] Verify changes work in browser
 
 ---
 
@@ -318,13 +319,13 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As an admin, I want to deactivate patients so they stop receiving reminders.
 
 **Acceptance Criteria:**
-- [ ] "Deactivate" action on each table row (only for active patients)
-- [ ] Shows confirmation prompt before deactivating
-- [ ] Calls `PATCH /api/patients/:id/deactivate`
-- [ ] On success, refreshes patient list
-- [ ] Deactivated patients show as inactive in table
-- [ ] Typecheck passes
-- [ ] Verify changes work in browser
+- [x] "Deactivate" action on each table row (only for active patients)
+- [x] Shows confirmation prompt before deactivating
+- [x] Calls `PATCH /api/patients/:id/deactivate`
+- [x] On success, refreshes patient list
+- [x] Deactivated patients show as inactive in table
+- [x] Typecheck passes
+- [x] Verify changes work in browser
 
 ---
 
@@ -333,13 +334,13 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As an admin, I want to search for patients so I can quickly find who I'm looking for.
 
 **Acceptance Criteria:**
-- [ ] Search input at top of Screen B
-- [ ] Search triggers on input (debounced 300ms) or button click
-- [ ] Calls `GET /api/patients/search?q=term`
-- [ ] Displays results in a list/table below search
-- [ ] Shows "No results" message if empty
-- [ ] Typecheck passes
-- [ ] Verify changes work in browser
+- [x] Search input at top of Screen B
+- [x] Search triggers on input (debounced 300ms) or button click
+- [x] Calls `GET /api/patients/search?q=term`
+- [x] Displays results in a list/table below search
+- [x] Shows "No results" message if empty
+- [x] Typecheck passes
+- [x] Verify changes work in browser
 
 ---
 
@@ -348,14 +349,14 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As an admin, I want to see a patient's upcoming sessions and reminder statuses.
 
 **Acceptance Criteria:**
-- [ ] Clicking a patient in search results shows detail view
-- [ ] Detail view shows patient name and info
-- [ ] Lists upcoming sessions from `GET /api/patients/:id/sessions`
-- [ ] Each session shows: date/time, summary
-- [ ] Each session shows reminder statuses (24h, 2h) with sent/pending/failed indicator
-- [ ] Failed reminders show error text on hover or expand
-- [ ] Typecheck passes
-- [ ] Verify changes work in browser
+- [x] Clicking a patient in search results shows detail view
+- [x] Detail view shows patient name and info
+- [x] Lists upcoming sessions from `GET /api/patients/:id/sessions`
+- [x] Each session shows: date/time, summary
+- [x] Each session shows reminder statuses (24h, 2h) with sent/pending/failed indicator
+- [x] Failed reminders show error text on hover or expand
+- [x] Typecheck passes
+- [x] Verify changes work in browser
 
 ---
 
@@ -364,13 +365,13 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As an admin, I want to see unmatched sessions so I know which patients to add.
 
 **Acceptance Criteria:**
-- [ ] Section titled "Unmatched Sessions" on Screen B
-- [ ] Fetches from `GET /api/sessions/unmatched`
-- [ ] Lists each unmatched session with: event title (summary), date/time
-- [ ] Shows message "No unmatched sessions" if empty
-- [ ] List refreshes when navigating to Screen B
-- [ ] Typecheck passes
-- [ ] Verify changes work in browser
+- [x] Section titled "Unmatched Sessions" on Screen B
+- [x] Fetches from `GET /api/sessions/unmatched`
+- [x] Lists each unmatched session with: event title (summary), date/time
+- [x] Shows message "No unmatched sessions" if empty
+- [x] List refreshes when navigating to Screen B
+- [x] Typecheck passes
+- [x] Verify changes work in browser
 
 ---
 
@@ -379,13 +380,13 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As an admin, I want to see if Google is connected so I know the system is working.
 
 **Acceptance Criteria:**
-- [ ] Status indicator visible in app header/nav area
-- [ ] Shows "Connected: ajr2955@gmail.com" with green indicator if connected
-- [ ] Shows "Not Connected" with red indicator and "Connect" button if not connected
-- [ ] "Connect" button navigates to `/api/auth/google` to start OAuth flow
-- [ ] Status fetched from `GET /api/auth/status` on app load
-- [ ] Typecheck passes
-- [ ] Verify changes work in browser
+- [x] Status indicator visible in app header/nav area
+- [x] Shows "Connected: ajr2955@gmail.com" with green indicator if connected
+- [x] Shows "Not Connected" with red indicator and "Connect" button if not connected
+- [x] "Connect" button navigates to `/api/auth/google` to start OAuth flow
+- [x] Status fetched from `GET /api/auth/status` on app load
+- [x] Typecheck passes
+- [x] Verify changes work in browser
 
 ---
 
@@ -394,13 +395,13 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As an admin, I want to manually trigger a calendar sync so I can see immediate updates.
 
 **Acceptance Criteria:**
-- [ ] "Sync Now" button visible on Screen B
-- [ ] Button calls `POST /api/sync/trigger` endpoint
-- [ ] Backend endpoint triggers Calendar Sync Service immediately
-- [ ] Button shows loading state while syncing
-- [ ] On completion, refreshes unmatched sessions list
-- [ ] Typecheck passes
-- [ ] Verify changes work in browser
+- [x] "Sync Now" button visible on Screen B
+- [x] Button calls `POST /api/sync/trigger` endpoint
+- [x] Backend endpoint triggers Calendar Sync Service immediately
+- [x] Button shows loading state while syncing
+- [x] On completion, refreshes unmatched sessions list
+- [x] Typecheck passes
+- [x] Verify changes work in browser
 
 ---
 
@@ -409,10 +410,78 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As an admin, I want an API to trigger sync manually.
 
 **Acceptance Criteria:**
-- [ ] `POST /api/sync/trigger` triggers Calendar Sync Service
-- [ ] Returns `{ success: true, sessionsProcessed: number }`
-- [ ] Runs synchronously (waits for sync to complete)
-- [ ] Typecheck passes
+- [x] `POST /api/sync/trigger` triggers Calendar Sync Service
+- [x] Returns `{ success: true, sessionsProcessed: number }`
+- [x] Runs synchronously (waits for sync to complete)
+- [x] Typecheck passes
+
+---
+
+### US-028: Show monthly sessions for a selected patient in the Admin UI
+
+**Description:** As an admin, I want to view a selected patient’s sessions for the current calendar month so I can review and act on them (export/email).
+
+**Scope/Notes:**
+- Google Calendar is the source of truth. This feature uses whatever sessions exist after the latest calendar sync.
+- No cancellation-specific logic is required for this feature beyond reflecting what is currently present in the synced data.
+- Timezone for date calculations and formatting: Asia/Jerusalem.
+- Period definition: current calendar month (from the 1st day 00:00 through the last day 23:59:59).
+
+**Acceptance Criteria:**
+- [ ] On Screen B (patient search + detail), when an admin selects a patient, the UI shows a section titled "Sessions (This Month)".
+- [ ] The section lists the patient’s sessions in the current month, sorted by start time ascending.
+- [ ] Each row includes: session date, start time, end time, and calendar title (summary).
+- [ ] Data is pulled from the backend using the endpoint defined in US-029.
+- [ ] Typecheck passes.
+- [ ] Verify changes work in browser.
+
+---
+
+### US-029: Add API endpoint to fetch a patient’s monthly sessions (calendar-driven)
+
+**Description:** As a system, I want an API endpoint to return a patient’s sessions for the current month so the admin UI can display them.
+
+**Acceptance Criteria:**
+- [x] `GET /api/patients/:id/sessions?period=current_month` returns the selected patient's sessions for the current month.
+- [x] Response includes fields: `id`, `summary`, `start_at`, `end_at`.
+- [x] Results are sorted by `start_at` ascending.
+- [x] All date calculations use Asia/Jerusalem.
+- [x] Data reflects the current synced calendar state (no extra cancellation handling beyond what sync already reflects).
+- [x] Typecheck passes.
+
+---
+
+### US-030: Export monthly sessions to Excel (per patient and bulk)
+
+**Description:** As an admin, I want to export monthly sessions to Excel for a single patient or for all patients so I can keep records and share reports.
+
+**Acceptance Criteria (Per Patient):**
+- [ ] A button "Download Excel" is visible in the patient detail "Sessions (This Month)" section (Screen B).
+- [ ] Clicking it downloads an `.xlsx` file generated by:
+  - `GET /api/patients/:id/sessions/export?period=current_month&format=xlsx`
+- [ ] The Excel file contains the selected patient’s monthly sessions sorted by `start_at` ascending.
+- [ ] Columns: Patient Name, Date, Start Time, End Time, Summary.
+- [ ] Date/time formatting is Asia/Jerusalem.
+- [ ] Typecheck passes.
+
+**Acceptance Criteria (Bulk):**
+- [ ] On Screen A (/patients), add a button "Download Monthly Excel (All Patients)".
+- [ ] Clicking it downloads an `.xlsx` file generated by:
+  - `GET /api/reports/sessions/monthly/export?period=current_month&format=xlsx`
+- [ ] The Excel file contains all patients’ monthly sessions, grouped/sorted by patient (patient name, then start_at).
+- [ ] Columns: Patient Name, Date, Start Time, End Time, Summary.
+- [ ] Date/time formatting is Asia/Jerusalem.
+- [ ] Typecheck passes.
+
+---
+
+### US-031: Send monthly summary email (per patient and bulk)
+
+**Description:** As an admin, I want to send a monthly summary email listing the patient’s session dates/times for the current month, either per patient or for all patients in bulk.
+
+**Email Template (Hebrew, minimal):**
+- **Subject:** `סיכום מפגשים חודשי`
+- **Body:**
 
 ---
 

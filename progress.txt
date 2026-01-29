@@ -24,6 +24,27 @@
 
 ---
 
+## Iteration 13 — US-013 to US-027: Verified pre-existing implementations
+- **What was done:** Verified that US-013 through US-027 were already implemented and marked them complete
+- **Files affected:** PRD.md (checkmarks only)
+- **Learnings for next cycles:**
+  - Database is MongoDB (not PostgreSQL as originally planned in PRD)
+  - Frontend uses Vite + React with react-router-dom
+  - Sync endpoint uses /api/sync/all instead of /api/sync/trigger
+  - Sessions routes use /api/sessions/patient/:patientId pattern instead of /api/patients/:id/sessions
+---
+
+## Iteration 14 — US-029: Add API endpoint to fetch a patient's monthly sessions
+- **What was done:** Added GET /api/sessions/patient/:patientId/monthly endpoint that returns sessions for the current calendar month in Asia/Jerusalem timezone
+- **Files affected:**
+  - backend/src/routes/sessions.ts - Added monthly endpoint and getStartOfDayInTimezone helper
+- **Learnings for next cycles:**
+  - Use Intl.DateTimeFormat to determine UTC offset for a timezone at a specific date (handles DST correctly)
+  - Calculate midnight in a timezone by: Date.UTC(y, m-1, d) - offsetMs where offset is derived from formatting a known UTC time
+  - MongoDB date range queries use $gte/$lt for inclusive start, exclusive end
+  - Israel timezone alternates between UTC+2 (IST) and UTC+3 (IDT) - cannot hardcode offset
+---
+
 ## Iteration 12 — US-012: Set up background job scheduler
 - **What was done:** Created job scheduler service that runs calendar sync, reminder scheduler, and email worker on configurable intervals
 - **Files affected:**
