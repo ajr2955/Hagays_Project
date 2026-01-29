@@ -428,11 +428,11 @@ The system runs on a local machine, requires no authentication for the admin UI,
 - Period definition: current calendar month (from the 1st day 00:00 through the last day 23:59:59).
 
 **Acceptance Criteria:**
-- [ ] On Screen B (patient search + detail), when an admin selects a patient, the UI shows a section titled "Sessions (This Month)".
-- [ ] The section lists the patient’s sessions in the current month, sorted by start time ascending.
-- [ ] Each row includes: session date, start time, end time, and calendar title (summary).
-- [ ] Data is pulled from the backend using the endpoint defined in US-029.
-- [ ] Typecheck passes.
+- [x] On Screen B (patient search + detail), when an admin selects a patient, the UI shows a section titled "Sessions (This Month)".
+- [x] The section lists the patient's sessions in the current month, sorted by start time ascending.
+- [x] Each row includes: session date, start time, end time, and calendar title (summary).
+- [x] Data is pulled from the backend using the endpoint defined in US-029.
+- [x] Typecheck passes.
 - [ ] Verify changes work in browser.
 
 ---

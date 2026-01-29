@@ -34,6 +34,17 @@
   - Sessions routes use /api/sessions/patient/:patientId pattern instead of /api/patients/:id/sessions
 ---
 
+## Iteration 15 — US-028: Show monthly sessions for a selected patient in the Admin UI
+- **What was done:** Added "Sessions (This Month)" section to Monitoring page (Screen B) that displays when a patient is selected
+- **Files affected:**
+  - frontend/src/pages/Monitoring.tsx - Added MonthlySession interface, monthlySessions state, parallel fetch from /api/sessions/patient/:id/monthly, table UI with date/start/end/summary columns, formatDate and formatTime helpers
+- **Learnings for next cycles:**
+  - Use Promise.all to fetch multiple endpoints in parallel when selecting a patient
+  - Intl.DateTimeFormat with dateStyle:'short' gives date-only format, timeStyle:'short' gives time-only
+  - Monthly sessions endpoint returns data sorted by start_at ascending (server-side)
+  - Reset monthlySessions state when search results change to avoid stale data
+---
+
 ## Iteration 14 — US-029: Add API endpoint to fetch a patient's monthly sessions
 - **What was done:** Added GET /api/sessions/patient/:patientId/monthly endpoint that returns sessions for the current calendar month in Asia/Jerusalem timezone
 - **Files affected:**
