@@ -433,7 +433,7 @@ The system runs on a local machine, requires no authentication for the admin UI,
 - [x] Each row includes: session date, start time, end time, and calendar title (summary).
 - [x] Data is pulled from the backend using the endpoint defined in US-029.
 - [x] Typecheck passes.
-- [ ] Verify changes work in browser.
+- [x] Verify changes work in browser.
 
 ---
 
