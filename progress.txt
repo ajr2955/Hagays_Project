@@ -34,6 +34,21 @@
   - Sessions routes use /api/sessions/patient/:patientId pattern instead of /api/patients/:id/sessions
 ---
 
+## Iteration 16 — US-030: Export monthly sessions to Excel (per patient and bulk)
+- **What was done:** Added Excel export endpoints and UI buttons for per-patient and bulk monthly session export
+- **Files affected:**
+  - backend/src/routes/sessions.ts - Added ExcelJS import, formatIL helper, getCurrentMonthBoundaries helper, per-patient export endpoint (GET /api/sessions/patient/:patientId/monthly/export), bulk export endpoint (GET /api/sessions/monthly/export-all)
+  - frontend/src/pages/Monitoring.tsx - Added "Download Excel" button in monthly sessions section
+  - frontend/src/pages/Patients.tsx - Added "Download Monthly Excel (All Patients)" button
+  - package.json - Added exceljs dependency
+- **Learnings for next cycles:**
+  - ExcelJS supports streaming to Express response via workbook.xlsx.write(res)
+  - Use Content-Disposition header with attachment for file download
+  - For bulk export, sort by patient name then date for grouped output
+  - ExcelJS default import works with nodenext module resolution
+  - Use anchor tags (<a href>) for direct file downloads instead of fetch()
+---
+
 ## Iteration 15 — US-028: Show monthly sessions for a selected patient in the Admin UI
 - **What was done:** Added "Sessions (This Month)" section to Monitoring page (Screen B) that displays when a patient is selected
 - **Files affected:**

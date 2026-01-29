@@ -351,9 +351,18 @@ function Monitoring() {
           {/* Monthly Sessions */}
           {selectedPatient && (
             <div className="card" style={{ marginTop: '1.5rem' }}>
-              <h3 style={{ marginBottom: '1rem' }}>
-                Sessions (This Month)
-              </h3>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                <h3 style={{ margin: 0 }}>Sessions (This Month)</h3>
+                {monthlySessions.length > 0 && (
+                  <a
+                    href={`/api/sessions/patient/${selectedPatient.id}/monthly/export`}
+                    className="btn"
+                    style={{ fontSize: '0.875rem', padding: '0.4rem 0.75rem', textDecoration: 'none', background: '#e8f5e9', color: '#2e7d32' }}
+                  >
+                    Download Excel
+                  </a>
+                )}
+              </div>
               {monthlySessions.length === 0 ? (
                 <p style={{ color: '#666' }}>No sessions this month</p>
               ) : (

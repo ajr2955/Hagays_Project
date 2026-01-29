@@ -6,8 +6,12 @@
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
-    "migrate": "npm run build && node dist/backend/src/db/migrate.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "npm run build && node dist/backend/src/index.js",
+    "dev:frontend": "cd frontend && npm run dev",
+    "install:frontend": "cd frontend && npm install",
+    "start": "npm run build && node dist/backend/src/index.js"
   },
   "keywords": [],
   "author": "",
@@ -15,16 +19,17 @@
   "type": "commonjs",
   "dependencies": {
     "@types/node": "^25.0.10",
-    "@types/pg": "^8.16.0",
     "dotenv": "^17.2.3",
+    "exceljs": "^4.4.0",
     "express": "^5.2.1",
     "googleapis": "^170.1.0",
-    "pg": "^8.17.2",
+    "mongodb": "^6.21.0",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
+    "concurrently": "^9.2.1",
     "vitest": "^4.0.18"
   }
 }

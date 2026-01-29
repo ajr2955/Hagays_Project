@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { ObjectId } from 'mongodb';
+import ExcelJS from 'exceljs';
 import { getDb } from '../db/config.js';
 
 const router = Router();
@@ -198,6 +199,161 @@ router.get('/all', async (_req: Request, res: Response) => {
     res.json(result);
   } catch (error) {
     res.status(500).json({ success: false, error: 'Failed to fetch sessions' });
+  }
+});
+
+/**
+ * Format a date string to Asia/Jerusalem date (YYYY-MM-DD) and time (HH:MM).
+ */
+function formatIL(dateStr: string | Date): { date: string; time: string } {
+  const d = typeof dateStr === 'string' ? new Date(dateStr) : dateStr;
+  const datePart = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jerusalem',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(d);
+  const timePart = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Jerusalem',
+    hour: '2-digit', minute: '2-digit',
+    hour12: false,
+  }).format(d);
+  return { date: datePart, time: timePart };
+}
+
+/**
+ * Get current month boundaries in Asia/Jerusalem.
+ */
+function getCurrentMonthBoundaries(): { monthStart: Date; monthEnd: Date } {
+  const now = new Date();
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jerusalem',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+  });
+  const parts = formatter.formatToParts(now);
+  const year = parseInt(parts.find(p => p.type === 'year')!.value);
+  const month = parseInt(parts.find(p => p.type === 'month')!.value);
+
+  const nextMonth = month === 12 ? 1 : month + 1;
+  const nextYear = month === 12 ? year + 1 : year;
+  const monthStr = `${year}-${String(month).padStart(2, '0')}`;
+  const nextMonthStr = `${nextYear}-${String(nextMonth).padStart(2, '0')}`;
+
+  const monthStart = getStartOfDayInTimezone(`${monthStr}-01`, 'Asia/Jerusalem');
+  const monthEnd = getStartOfDayInTimezone(`${nextMonthStr}-01`, 'Asia/Jerusalem');
+  return { monthStart, monthEnd };
+}
+
+// GET /api/sessions/patient/:patientId/monthly/export - Export patient monthly sessions as Excel
+router.get('/patient/:patientId/monthly/export', async (req: Request, res: Response) => {
+  const patientId = req.params.patientId as string;
+
+  try {
+    const db = await getDb();
+    const sessionsCol = db.collection('calendar_sessions');
+    const patientsCol = db.collection('patients');
+
+    const patient = await patientsCol.findOne({ _id: new ObjectId(patientId) });
+    if (!patient) {
+      res.status(404).json({ success: false, error: 'Patient not found' });
+      return;
+    }
+
+    const { monthStart, monthEnd } = getCurrentMonthBoundaries();
+
+    const sessions = await sessionsCol.find({
+      patient_id: patientId,
+      start_at: { $gte: monthStart, $lt: monthEnd },
+    }).sort({ start_at: 1 }).toArray();
+
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Monthly Sessions');
+
+    sheet.columns = [
+      { header: 'Patient Name', key: 'name', width: 25 },
+      { header: 'Date', key: 'date', width: 15 },
+      { header: 'Start Time', key: 'start', width: 12 },
+      { header: 'End Time', key: 'end', width: 12 },
+      { header: 'Summary', key: 'summary', width: 30 },
+    ];
+
+    for (const s of sessions) {
+      const start = formatIL(s.start_at);
+      const end = formatIL(s.end_at);
+      sheet.addRow({
+        name: patient.name_display,
+        date: start.date,
+        start: start.time,
+        end: end.time,
+        summary: s.summary || '',
+      });
+    }
+
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="sessions_${patient.name_display}_monthly.xlsx"`);
+
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (error) {
+    res.status(500).json({ success: false, error: 'Failed to export sessions' });
+  }
+});
+
+// GET /api/sessions/monthly/export-all - Export all patients' monthly sessions as Excel
+router.get('/monthly/export-all', async (_req: Request, res: Response) => {
+  try {
+    const db = await getDb();
+    const sessionsCol = db.collection('calendar_sessions');
+    const patientsCol = db.collection('patients');
+
+    const { monthStart, monthEnd } = getCurrentMonthBoundaries();
+
+    // Get all sessions for this month that have a patient
+    const sessions = await sessionsCol.find({
+      patient_id: { $ne: null },
+      start_at: { $gte: monthStart, $lt: monthEnd },
+    }).sort({ start_at: 1 }).toArray();
+
+    // Get all patients for name lookup
+    const patients = await patientsCol.find({}).toArray();
+    const patientMap = new Map(patients.map(p => [p._id.toString(), p.name_display]));
+
+    // Group by patient name then sort
+    const rows = sessions.map(s => {
+      const start = formatIL(s.start_at);
+      const end = formatIL(s.end_at);
+      return {
+        name: patientMap.get(s.patient_id) || 'Unknown',
+        date: start.date,
+        start: start.time,
+        end: end.time,
+        summary: s.summary || '',
+      };
+    });
+
+    // Sort by patient name, then date
+    rows.sort((a, b) => a.name.localeCompare(b.name) || a.date.localeCompare(b.date));
+
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Monthly Sessions');
+
+    sheet.columns = [
+      { header: 'Patient Name', key: 'name', width: 25 },
+      { header: 'Date', key: 'date', width: 15 },
+      { header: 'Start Time', key: 'start', width: 12 },
+      { header: 'End Time', key: 'end', width: 12 },
+      { header: 'Summary', key: 'summary', width: 30 },
+    ];
+
+    for (const row of rows) {
+      sheet.addRow(row);
+    }
+
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', 'attachment; filename="sessions_all_patients_monthly.xlsx"');
+
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (error) {
+    res.status(500).json({ success: false, error: 'Failed to export sessions' });
   }
 });
 
