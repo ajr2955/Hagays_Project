@@ -31,6 +31,8 @@ function Patients() {
   const [editingPatient, setEditingPatient] = useState<Patient | null>(null)
   const [form, setForm] = useState<PatientForm>(emptyForm)
   const [saving, setSaving] = useState(false)
+  const [sendingBulkEmail, setSendingBulkEmail] = useState(false)
+  const [bulkEmailResult, setBulkEmailResult] = useState<string | null>(null)
 
   const fetchPatients = async () => {
     try {
@@ -124,6 +126,29 @@ function Patients() {
     setForm(emptyForm)
   }
 
+  const handleBulkEmail = async () => {
+    if (!confirm('Are you sure you want to send monthly summary emails to all patients with sessions this month?')) {
+      return
+    }
+
+    setSendingBulkEmail(true)
+    setBulkEmailResult(null)
+
+    try {
+      const res = await fetch('/api/sessions/monthly/email-all', { method: 'POST' })
+      const data = await res.json()
+      if (data.success) {
+        setBulkEmailResult(`Sent: ${data.sentCount}, Skipped: ${data.skippedCount}, Failed: ${data.failedCount}`)
+      } else {
+        setError(data.error || 'Failed to send bulk emails')
+      }
+    } catch (err) {
+      setError('Failed to send bulk emails')
+    } finally {
+      setSendingBulkEmail(false)
+    }
+  }
+
   if (loading) {
     return (
       <div className="card" style={{ textAlign: 'center', padding: '3rem' }}>
@@ -138,6 +163,14 @@ function Patients() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
         <h2 style={{ margin: 0 }}>Patients</h2>
         <div style={{ display: 'flex', gap: '0.75rem' }}>
+          <button
+            className="btn"
+            onClick={handleBulkEmail}
+            disabled={sendingBulkEmail}
+            style={{ fontSize: '0.875rem', padding: '0.5rem 1rem', background: '#e3f2fd', color: '#1565c0', border: 'none', cursor: 'pointer', borderRadius: '4px' }}
+          >
+            {sendingBulkEmail ? 'Sending...' : 'Send Monthly Emails (All Patients)'}
+          </button>
           <a
             href="/api/sessions/monthly/export-all"
             className="btn"
@@ -160,6 +193,18 @@ function Patients() {
           {error}
           <button
             onClick={() => setError(null)}
+            style={{ float: 'right', background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.2rem' }}
+          >
+            ×
+          </button>
+        </div>
+      )}
+
+      {bulkEmailResult && (
+        <div className="alert alert-success" style={{ marginBottom: '1rem' }}>
+          {bulkEmailResult}
+          <button
+            onClick={() => setBulkEmailResult(null)}
             style={{ float: 'right', background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.2rem' }}
           >
             ×

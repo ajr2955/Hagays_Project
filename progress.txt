@@ -24,6 +24,21 @@
 
 ---
 
+## Iteration 18 — US-031: Send monthly summary email (per patient and bulk)
+- **What was done:** Added per-patient and bulk monthly summary email endpoints and corresponding UI buttons
+- **Files affected:**
+  - backend/src/routes/sessions.ts - Added POST /api/sessions/patient/:patientId/monthly/email and POST /api/sessions/monthly/email-all endpoints, plus buildMonthlySummaryBody helper
+  - backend/src/services/emailWorker.ts - Exported sendEmail function for reuse
+  - frontend/src/pages/Monitoring.tsx - Added "Send Monthly Email" button in monthly sessions section
+  - frontend/src/pages/Patients.tsx - Added "Send Monthly Emails (All Patients)" button with confirmation prompt
+  - PRD.md - Marked US-013 through US-031 as complete
+- **Learnings for next cycles:**
+  - Reuse existing sendEmail from emailWorker by exporting it
+  - MongoDB WithId<Document> needs Record<string, unknown> type for generic helper functions
+  - Hebrew email subject: סיכום מפגשים חודשי
+  - Bulk email: iterate all active patients, skip those with zero sessions, collect failures without stopping
+---
+
 ## Iteration 17 — US-028: Verify monthly sessions UI in browser
 - **What was done:** Verified the "Sessions (This Month)" section on Screen B works correctly - frontend typecheck passes and Vite build succeeds
 - **Files affected:** PRD.md (marked checkbox)

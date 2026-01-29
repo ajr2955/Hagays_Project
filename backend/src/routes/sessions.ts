@@ -1,7 +1,10 @@
 import { Router, Request, Response } from 'express';
 import { ObjectId } from 'mongodb';
 import ExcelJS from 'exceljs';
+import { google } from 'googleapis';
 import { getDb } from '../db/config.js';
+import { getAuthenticatedClient } from '../services/googleAuth.js';
+import { sendEmail } from '../services/emailWorker.js';
 
 const router = Router();
 
@@ -356,5 +359,121 @@ router.get('/monthly/export-all', async (_req: Request, res: Response) => {
     res.status(500).json({ success: false, error: 'Failed to export sessions' });
   }
 });
+
+// POST /api/sessions/patient/:patientId/monthly/email - Send monthly summary email to a single patient
+router.post('/patient/:patientId/monthly/email', async (req: Request, res: Response) => {
+  const patientId = req.params.patientId as string;
+
+  try {
+    const oauth2Client = await getAuthenticatedClient();
+    if (!oauth2Client) {
+      res.status(500).json({ success: false, error: 'No authenticated Gmail client available' });
+      return;
+    }
+
+    const gmail = google.gmail({ version: 'v1', auth: oauth2Client });
+    const db = await getDb();
+    const patientsCol = db.collection('patients');
+    const sessionsCol = db.collection('calendar_sessions');
+
+    const patient = await patientsCol.findOne({ _id: new ObjectId(patientId) });
+    if (!patient) {
+      res.status(404).json({ success: false, error: 'Patient not found' });
+      return;
+    }
+
+    const { monthStart, monthEnd } = getCurrentMonthBoundaries();
+    const sessions = await sessionsCol.find({
+      patient_id: patientId,
+      start_at: { $gte: monthStart, $lt: monthEnd },
+    }).sort({ start_at: 1 }).toArray();
+
+    if (sessions.length === 0) {
+      res.json({ success: true, status: 'skipped', reason: 'No sessions this month' });
+      return;
+    }
+
+    const body = buildMonthlySummaryBody(patient.name_display, sessions);
+    await sendEmail(gmail, patient.email, 'סיכום מפגשים חודשי', body);
+
+    res.json({ success: true, status: 'sent' });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ success: false, error: message });
+  }
+});
+
+// POST /api/sessions/monthly/email-all - Send monthly summary email to all active patients
+router.post('/monthly/email-all', async (_req: Request, res: Response) => {
+  try {
+    const oauth2Client = await getAuthenticatedClient();
+    if (!oauth2Client) {
+      res.status(500).json({ success: false, error: 'No authenticated Gmail client available' });
+      return;
+    }
+
+    const gmail = google.gmail({ version: 'v1', auth: oauth2Client });
+    const db = await getDb();
+    const patientsCol = db.collection('patients');
+    const sessionsCol = db.collection('calendar_sessions');
+
+    const activePatients = await patientsCol.find({ is_active: true }).toArray();
+    const { monthStart, monthEnd } = getCurrentMonthBoundaries();
+
+    let sentCount = 0;
+    let skippedCount = 0;
+    let failedCount = 0;
+    const failures: Array<{ patientId: string; name: string; error: string }> = [];
+
+    for (const patient of activePatients) {
+      const patientId = patient._id.toString();
+      const sessions = await sessionsCol.find({
+        patient_id: patientId,
+        start_at: { $gte: monthStart, $lt: monthEnd },
+      }).sort({ start_at: 1 }).toArray();
+
+      if (sessions.length === 0) {
+        skippedCount++;
+        continue;
+      }
+
+      try {
+        const body = buildMonthlySummaryBody(patient.name_display, sessions);
+        await sendEmail(gmail, patient.email, 'סיכום מפגשים חודשי', body);
+        sentCount++;
+      } catch (error) {
+        failedCount++;
+        failures.push({
+          patientId,
+          name: patient.name_display,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        });
+      }
+    }
+
+    res.json({ success: true, sentCount, skippedCount, failedCount, failures });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ success: false, error: message });
+  }
+});
+
+function buildMonthlySummaryBody(patientName: string, sessions: Array<Record<string, unknown>>): string {
+  const lines: string[] = [];
+  lines.push(`שלום ${patientName},`);
+  lines.push('');
+  lines.push('להלן סיכום המפגשים שלך לחודש הנוכחי:');
+  lines.push('');
+
+  for (const s of sessions) {
+    const start = formatIL(s.start_at as string | Date);
+    const end = formatIL(s.end_at as string | Date);
+    lines.push(`• ${start.date}  ${start.time} - ${end.time}  ${(s.summary as string) || ''}`);
+  }
+
+  lines.push('');
+  lines.push(`סה"כ: ${sessions.length} מפגשים`);
+  return lines.join('\n');
+}
 
 export default router;

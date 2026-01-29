@@ -81,6 +81,8 @@ function Monitoring() {
   const [syncing, setSyncing] = useState(false)
   const [syncResult, setSyncResult] = useState<SyncResult | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [sendingEmail, setSendingEmail] = useState(false)
+  const [emailResult, setEmailResult] = useState<string | null>(null)
 
   const fetchUnmatchedSessions = async () => {
     try {
@@ -158,6 +160,28 @@ function Monitoring() {
       setError('Failed to sync')
     } finally {
       setSyncing(false)
+    }
+  }
+
+  const handleSendMonthlyEmail = async () => {
+    if (!selectedPatient) return
+    setSendingEmail(true)
+    setEmailResult(null)
+
+    try {
+      const res = await fetch(`/api/sessions/patient/${selectedPatient.id}/monthly/email`, { method: 'POST' })
+      const data = await res.json()
+      if (data.status === 'skipped') {
+        setEmailResult('No sessions this month — email not sent.')
+      } else if (data.success) {
+        setEmailResult('Monthly summary email sent successfully!')
+      } else {
+        setError(data.error || 'Failed to send email')
+      }
+    } catch (err) {
+      setError('Failed to send monthly email')
+    } finally {
+      setSendingEmail(false)
     }
   }
 
@@ -354,15 +378,30 @@ function Monitoring() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
                 <h3 style={{ margin: 0 }}>Sessions (This Month)</h3>
                 {monthlySessions.length > 0 && (
-                  <a
-                    href={`/api/sessions/patient/${selectedPatient.id}/monthly/export`}
-                    className="btn"
-                    style={{ fontSize: '0.875rem', padding: '0.4rem 0.75rem', textDecoration: 'none', background: '#e8f5e9', color: '#2e7d32' }}
-                  >
-                    Download Excel
-                  </a>
+                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <button
+                      className="btn"
+                      onClick={handleSendMonthlyEmail}
+                      disabled={sendingEmail}
+                      style={{ fontSize: '0.875rem', padding: '0.4rem 0.75rem', background: '#e3f2fd', color: '#1565c0', border: 'none', cursor: 'pointer', borderRadius: '4px' }}
+                    >
+                      {sendingEmail ? 'Sending...' : 'Send Monthly Email'}
+                    </button>
+                    <a
+                      href={`/api/sessions/patient/${selectedPatient.id}/monthly/export`}
+                      className="btn"
+                      style={{ fontSize: '0.875rem', padding: '0.4rem 0.75rem', textDecoration: 'none', background: '#e8f5e9', color: '#2e7d32' }}
+                    >
+                      Download Excel
+                    </a>
+                  </div>
                 )}
               </div>
+              {emailResult && (
+                <div className="alert alert-success" style={{ marginBottom: '1rem', fontSize: '0.875rem' }}>
+                  {emailResult}
+                </div>
+              )}
               {monthlySessions.length === 0 ? (
                 <p style={{ color: '#666' }}>No sessions this month</p>
               ) : (

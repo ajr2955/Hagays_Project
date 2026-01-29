@@ -1,13 +1,14 @@
 import { google } from 'googleapis';
-import { query } from '../db/config.js';
+import { ObjectId } from 'mongodb';
+import { getDb } from '../db/config.js';
 import { getAuthenticatedClient } from './googleAuth.js';
 
 const TIMEZONE = 'Asia/Jerusalem';
 const MAX_RETRIES = 3;
 const ADMIN_EMAIL = 'ajr2955@gmail.com';
 
-interface NotificationWithPatient {
-  id: string;
+interface NotificationWithDetails {
+  _id: ObjectId;
   session_id: string;
   patient_id: string;
   type: 'reminder_24h' | 'reminder_2h';
@@ -25,9 +26,6 @@ interface EmailWorkerResult {
   error?: string;
 }
 
-/**
- * Formats a date to HH:MM in Asia/Jerusalem timezone.
- */
 function formatTimeInTimezone(date: Date): string {
   return new Intl.DateTimeFormat('en-GB', {
     hour: '2-digit',
@@ -37,11 +35,6 @@ function formatTimeInTimezone(date: Date): string {
   }).format(date);
 }
 
-/**
- * Creates email body based on notification type.
- * 24h: "Reminder: You have a session tomorrow at HH:MM"
- * 2h: "Reminder: You have a session in 2 hours at HH:MM"
- */
 function createEmailBody(type: 'reminder_24h' | 'reminder_2h', sessionStartAt: Date): string {
   const timeStr = formatTimeInTimezone(sessionStartAt);
 
@@ -52,9 +45,6 @@ function createEmailBody(type: 'reminder_24h' | 'reminder_2h', sessionStartAt: D
   }
 }
 
-/**
- * Encodes email message to base64 URL-safe format for Gmail API.
- */
 function createEncodedEmail(to: string, subject: string, body: string): string {
   const emailLines = [
     `To: ${to}`,
@@ -66,7 +56,6 @@ function createEncodedEmail(to: string, subject: string, body: string): string {
   ];
 
   const email = emailLines.join('\r\n');
-  // Convert to base64 URL-safe format
   const base64Email = Buffer.from(email).toString('base64')
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
@@ -75,88 +64,85 @@ function createEncodedEmail(to: string, subject: string, body: string): string {
   return base64Email;
 }
 
-/**
- * Queries pending notifications that are due to be sent.
- * Criteria:
- * - status = 'pending'
- * - scheduled_for <= now
- * - retry_count < MAX_RETRIES
- * Joins with patients table to get email address.
- * Joins with calendar_sessions to get session start time.
- */
-async function getPendingNotifications(): Promise<NotificationWithPatient[]> {
-  const notifications = await query<NotificationWithPatient>(
-    `SELECT
-       n.id,
-       n.session_id,
-       n.patient_id,
-       n.type,
-       n.scheduled_for,
-       n.retry_count,
-       p.email as patient_email,
-       p.name_display as patient_name,
-       cs.start_at as session_start_at
-     FROM notifications n
-     JOIN patients p ON n.patient_id = p.id
-     JOIN calendar_sessions cs ON n.session_id = cs.id
-     WHERE n.status = 'pending'
-       AND n.scheduled_for <= NOW()
-       AND n.retry_count < $1
-     ORDER BY n.scheduled_for ASC`,
-    [MAX_RETRIES]
-  );
+async function getPendingNotifications(): Promise<NotificationWithDetails[]> {
+  const db = await getDb();
 
-  return notifications;
+  // Get pending notifications
+  const notifications = db.collection('notifications');
+  const pendingNotifs = await notifications.find({
+    status: 'pending',
+    scheduled_for: { $lte: new Date() },
+    retry_count: { $lt: MAX_RETRIES },
+  }).toArray();
+
+  if (pendingNotifs.length === 0) {
+    return [];
+  }
+
+  // Get patient and session details
+  const patients = db.collection('patients');
+  const sessions = db.collection('calendar_sessions');
+
+  const result: NotificationWithDetails[] = [];
+
+  for (const notif of pendingNotifs) {
+    const patient = await patients.findOne({ _id: new ObjectId(notif.patient_id) });
+    const session = await sessions.findOne({ _id: new ObjectId(notif.session_id) });
+
+    if (patient && session) {
+      result.push({
+        _id: notif._id,
+        session_id: notif.session_id,
+        patient_id: notif.patient_id,
+        type: notif.type,
+        scheduled_for: notif.scheduled_for,
+        retry_count: notif.retry_count,
+        patient_email: patient.email,
+        patient_name: patient.name_display,
+        session_start_at: session.start_at,
+      });
+    }
+  }
+
+  return result;
 }
 
-/**
- * Updates notification status after successful send.
- */
-async function markNotificationSent(notificationId: string): Promise<void> {
-  await query(
-    `UPDATE notifications
-     SET status = 'sent', sent_at = NOW()
-     WHERE id = $1`,
-    [notificationId]
+async function markNotificationSent(notificationId: ObjectId): Promise<void> {
+  const db = await getDb();
+  const notifications = db.collection('notifications');
+
+  await notifications.updateOne(
+    { _id: notificationId },
+    { $set: { status: 'sent', sent_at: new Date() } }
   );
 }
 
-/**
- * Updates notification after failed send.
- * Increments retry_count and stores error message.
- * Returns the new retry_count after incrementing.
- */
 async function markNotificationFailed(
-  notificationId: string,
+  notificationId: ObjectId,
   errorText: string
 ): Promise<number> {
-  const result = await query<{ retry_count: number }>(
-    `UPDATE notifications
-     SET retry_count = retry_count + 1, error_text = $1
-     WHERE id = $2
-     RETURNING retry_count`,
-    [errorText, notificationId]
+  const db = await getDb();
+  const notifications = db.collection('notifications');
+
+  const result = await notifications.findOneAndUpdate(
+    { _id: notificationId },
+    { $inc: { retry_count: 1 }, $set: { error_text: errorText } },
+    { returnDocument: 'after' }
   );
-  return result[0]?.retry_count ?? MAX_RETRIES;
+
+  return result?.retry_count ?? MAX_RETRIES;
 }
 
-/**
- * Marks notification as permanently failed.
- */
-async function markNotificationPermanentlyFailed(
-  notificationId: string
-): Promise<void> {
-  await query(
-    `UPDATE notifications
-     SET status = 'failed'
-     WHERE id = $1`,
-    [notificationId]
+async function markNotificationPermanentlyFailed(notificationId: ObjectId): Promise<void> {
+  const db = await getDb();
+  const notifications = db.collection('notifications');
+
+  await notifications.updateOne(
+    { _id: notificationId },
+    { $set: { status: 'failed' } }
   );
 }
 
-/**
- * Formats date to YYYY-MM-DD at HH:MM in Asia/Jerusalem timezone.
- */
 function formatDateTimeInTimezone(date: Date): string {
   const dateStr = new Intl.DateTimeFormat('en-CA', {
     year: 'numeric',
@@ -170,11 +156,6 @@ function formatDateTimeInTimezone(date: Date): string {
   return `${dateStr} at ${timeStr}`;
 }
 
-/**
- * Creates and sends alert email to admin when a reminder permanently fails.
- * Returns true if alert was sent successfully, false otherwise.
- * Alert failures are logged but do not throw.
- */
 async function sendFailureAlertEmail(
   gmail: ReturnType<typeof google.gmail>,
   patientName: string,
@@ -191,7 +172,6 @@ Error: ${errorText}`;
     await sendEmail(gmail, ADMIN_EMAIL, subject, body);
     return true;
   } catch (error) {
-    // Log the error but don't throw - alert failure should not block worker
     console.error(
       'Failed to send failure alert email:',
       error instanceof Error ? error.message : error
@@ -200,10 +180,7 @@ Error: ${errorText}`;
   }
 }
 
-/**
- * Sends a single email via Gmail API.
- */
-async function sendEmail(
+export async function sendEmail(
   gmail: ReturnType<typeof google.gmail>,
   to: string,
   subject: string,
@@ -219,12 +196,6 @@ async function sendEmail(
   });
 }
 
-/**
- * Email Worker Service
- * Queries pending notifications that are due, sends emails via Gmail API,
- * and updates notification status accordingly.
- * Can be triggered manually or by scheduler.
- */
 export async function sendPendingEmails(): Promise<EmailWorkerResult> {
   const oauth2Client = await getAuthenticatedClient();
 
@@ -251,17 +222,15 @@ export async function sendPendingEmails(): Promise<EmailWorkerResult> {
 
       try {
         await sendEmail(gmail, notification.patient_email, subject, body);
-        await markNotificationSent(notification.id);
+        await markNotificationSent(notification._id);
         emailsSent++;
       } catch (error) {
         const errorText = error instanceof Error ? error.message : 'Unknown error';
-        const newRetryCount = await markNotificationFailed(notification.id, errorText);
+        const newRetryCount = await markNotificationFailed(notification._id, errorText);
         emailsFailed++;
 
-        // Check if notification has reached max retries and permanently failed
         if (newRetryCount >= MAX_RETRIES) {
-          await markNotificationPermanentlyFailed(notification.id);
-          // Send alert email to admin (failure is logged but doesn't block worker)
+          await markNotificationPermanentlyFailed(notification._id);
           await sendFailureAlertEmail(
             gmail,
             notification.patient_name,
