@@ -19,26 +19,30 @@ The system runs on a local machine, requires no authentication for the admin UI,
 
 ## Technical Stack
 
-- **Backend:** Node.js + Express
-- **Frontend:** React
-- **Database:** PostgreSQL
+- **Backend:** Node.js + Express + TypeScript
+- **Frontend:** React + TypeScript + Vite
+- **Database:** MongoDB Atlas (Cloud)
+  - Cluster: `cluster0.m8sppug.mongodb.net`
+  - Database: `patient_reminders`
+  - User: `ajr2955`
 - **Timezone:** Asia/Jerusalem
 - **Deployment:** Local machine (always-on)
+- **External APIs:** Google Calendar API, Gmail API, Google OAuth 2.0
 
 ## User Stories
 
 ---
 
-### US-001: Initialize PostgreSQL database schema
+### US-001: Initialize MongoDB database schema
 
-**Description:** As a developer, I want the database schema created so that all system data can be persisted.
+**Description:** As a developer, I want the database collections and indexes created so that all system data can be persisted.
 
 **Acceptance Criteria:**
-- [x] Create `patients` table with columns: `id` (UUID, PK), `name_display` (VARCHAR, NOT NULL), `phone` (VARCHAR), `email` (VARCHAR, NOT NULL), `hourly_rate` (DECIMAL), `is_active` (BOOLEAN, DEFAULT true), `created_at` (TIMESTAMP), `updated_at` (TIMESTAMP)
-- [x] Create `calendar_sessions` table with columns: `id` (UUID, PK), `google_event_id` (VARCHAR, UNIQUE, NOT NULL), `summary` (VARCHAR), `patient_id` (UUID, FK nullable), `start_at` (TIMESTAMP WITH TZ), `end_at` (TIMESTAMP WITH TZ), `status` (ENUM: scheduled/canceled, DEFAULT scheduled), `last_seen_at` (TIMESTAMP)
-- [x] Create `notifications` table with columns: `id` (UUID, PK), `session_id` (UUID, FK), `patient_id` (UUID, FK), `type` (ENUM: reminder_24h/reminder_2h), `channel` (ENUM: email), `scheduled_for` (TIMESTAMP WITH TZ), `sent_at` (TIMESTAMP), `status` (ENUM: pending/sent/failed), `error_text` (TEXT), `retry_count` (INTEGER, DEFAULT 0)
-- [x] Add unique constraint on `notifications(session_id, type, channel)`
-- [x] Migration runs successfully
+- [x] Create `patients` collection with fields: `_id` (ObjectId), `name_display` (string, required), `phone` (string), `email` (string, required), `hourly_rate` (number), `is_active` (boolean, default true), `created_at` (Date), `updated_at` (Date)
+- [x] Create `calendar_sessions` collection with fields: `_id` (ObjectId), `google_event_id` (string, unique, required), `summary` (string), `patient_id` (ObjectId, nullable), `start_at` (Date), `end_at` (Date), `status` (string: scheduled/canceled, default scheduled), `last_seen_at` (Date)
+- [x] Create `notifications` collection with fields: `_id` (ObjectId), `session_id` (ObjectId), `patient_id` (ObjectId), `type` (string: reminder_24h/reminder_2h), `channel` (string: email), `scheduled_for` (Date), `sent_at` (Date), `status` (string: pending/sent/failed), `error_text` (string), `retry_count` (number, default 0)
+- [x] Create indexes: `patients.name_display`, `patients.email`, `patients.is_active`, `calendar_sessions.google_event_id` (unique), `calendar_sessions.patient_id`, `calendar_sessions.start_at`, `calendar_sessions.status`, `notifications.{session_id, type, channel}` (unique compound), `notifications.{status, scheduled_for}`, `notifications.patient_id`
+- [x] Database connection established successfully
 - [x] Typecheck passes
 
 ---
@@ -48,9 +52,9 @@ The system runs on a local machine, requires no authentication for the admin UI,
 **Description:** As a developer, I want OAuth tokens stored securely so the system can access Google APIs persistently.
 
 **Acceptance Criteria:**
-- [x] Create `google_tokens` table with columns: `id` (INTEGER, PK), `access_token` (TEXT), `refresh_token` (TEXT), `expiry_date` (BIGINT), `created_at` (TIMESTAMP), `updated_at` (TIMESTAMP)
-- [x] Table supports single-row storage pattern (only one Google account)
-- [x] Migration runs successfully
+- [x] Create `google_tokens` collection with fields: `_id` (string, value 'main'), `access_token` (string), `refresh_token` (string), `expiry_date` (number), `created_at` (Date), `updated_at` (Date)
+- [x] Collection supports single-document storage pattern (only one Google account, _id always 'main')
+- [x] Connection established successfully
 - [x] Typecheck passes
 
 ---
@@ -61,9 +65,9 @@ The system runs on a local machine, requires no authentication for the admin UI,
 
 **Acceptance Criteria:**
 - [x] `GET /api/auth/google` redirects to Google OAuth consent screen
-- [x] Requests scopes: `calendar.readonly`, `gmail.send`
+- [x] Requests scopes: `calendar.readonly`, `gmail.send`, `userinfo.email`
 - [x] `GET /api/auth/google/callback` exchanges code for tokens
-- [x] Tokens are saved to `google_tokens` table
+- [x] Tokens are saved to `google_tokens` collection
 - [x] Endpoint returns success/failure status
 - [x] Typecheck passes
 
@@ -509,19 +513,227 @@ The system runs on a local machine, requires no authentication for the admin UI,
 
 ---
 
+## Future Roadmap: Multi-Therapist Support (Version 1)
+
+### Overview
+
+The current system (Version 0) is designed for a single therapist using one Google account. To support multiple therapists, each with their own patients and calendar, the following architectural changes are required.
+
+### Key Changes Required
+
+#### 1. User Authentication & Management
+
+**New Collections:**
+- `users` collection:
+  ```javascript
+  {
+    _id: ObjectId,
+    email: string,           // unique
+    name: string,
+    password_hash: string,   // bcrypt hashed
+    role: 'therapist' | 'admin',
+    is_active: boolean,
+    created_at: Date,
+    updated_at: Date
+  }
+  ```
+
+- `sessions` collection (for user sessions):
+  ```javascript
+  {
+    _id: ObjectId,
+    user_id: ObjectId,
+    token: string,           // JWT or session token
+    expires_at: Date,
+    created_at: Date
+  }
+  ```
+
+**User Stories:**
+- US-100: Implement user registration (email + password)
+- US-101: Implement user login with session management
+- US-102: Add authentication middleware to protect API routes
+- US-103: Create user profile management UI
+- US-104: Add "Logout" functionality
+
+#### 2. Multi-Account Google OAuth
+
+**Schema Changes:**
+- Update `google_tokens` collection:
+  ```javascript
+  {
+    _id: ObjectId,           // Changed from static 'main'
+    user_id: ObjectId,       // NEW: Link to therapist
+    access_token: string,
+    refresh_token: string,
+    expiry_date: number | null,
+    google_email: string,    // NEW: Store authenticated email
+    created_at: Date,
+    updated_at: Date
+  }
+  ```
+
+**User Stories:**
+- US-105: Update OAuth flow to support per-user token storage
+- US-106: Modify token refresh logic to work with user_id
+- US-107: Add "Connect Google Account" button to user profile
+- US-108: Allow users to disconnect/reconnect their Google account
+- US-109: Update auth status API to show current user's connection
+
+#### 3. Multi-Tenancy for Patients & Sessions
+
+**Schema Changes:**
+- Update `patients` collection:
+  ```javascript
+  {
+    _id: ObjectId,
+    therapist_id: ObjectId,  // NEW: Link to therapist/user
+    name_display: string,
+    phone: string,
+    email: string,
+    hourly_rate: number,
+    is_active: boolean,
+    created_at: Date,
+    updated_at: Date
+  }
+  ```
+
+- Update `calendar_sessions` collection:
+  ```javascript
+  {
+    _id: ObjectId,
+    therapist_id: ObjectId,  // NEW: Link to therapist/user
+    google_event_id: string, // Still unique per calendar
+    summary: string,
+    patient_id: ObjectId | null,
+    start_at: Date,
+    end_at: Date,
+    status: 'scheduled' | 'canceled',
+    last_seen_at: Date
+  }
+  ```
+
+- Update `notifications` collection:
+  ```javascript
+  {
+    _id: ObjectId,
+    therapist_id: ObjectId,  // NEW: Link to therapist/user
+    session_id: ObjectId,
+    patient_id: ObjectId,
+    type: 'reminder_24h' | 'reminder_2h',
+    channel: 'email',
+    scheduled_for: Date,
+    sent_at: Date | null,
+    status: 'pending' | 'sent' | 'failed',
+    error_text: string | null,
+    retry_count: number
+  }
+  ```
+
+**Indexes:**
+- Add compound indexes: `patients.therapist_id`, `calendar_sessions.therapist_id`, `notifications.therapist_id`
+
+**User Stories:**
+- US-110: Add migration script to add `therapist_id` to existing collections
+- US-111: Update patient CRUD endpoints to scope by current user
+- US-112: Update calendar sync to scope by current user's Google account
+- US-113: Update reminder scheduler to process per therapist
+- US-114: Update email worker to use correct therapist's credentials
+- US-115: Update monitoring UI to show only current user's data
+
+#### 4. Background Job Updates
+
+**Changes Required:**
+- Modify `calendarSync.ts` to loop through all active users with connected Google accounts
+- Modify `reminderScheduler.ts` to process notifications per therapist
+- Modify `emailWorker.ts` to use the correct therapist's Gmail credentials per notification
+
+**User Stories:**
+- US-116: Update calendar sync service to run for all therapists
+- US-117: Update reminder scheduler to scope by therapist
+- US-118: Update email worker to fetch tokens based on notification.therapist_id
+- US-119: Add error handling for therapists with expired/missing tokens
+
+#### 5. UI/UX Changes
+
+**User Stories:**
+- US-120: Add login page as the entry point
+- US-121: Add user profile page showing connected Google account
+- US-122: Update header to show current user's name and email
+- US-123: Update all API calls to include authentication headers
+- US-124: Add loading/error states for auth failures
+- US-125: Add "Switch Account" or multi-user management (admin only)
+
+#### 6. Admin Features (Optional)
+
+**User Stories:**
+- US-126: Create admin dashboard to view all therapists
+- US-127: Allow admin to create/deactivate therapist accounts
+- US-128: Show system-wide statistics (total patients, sessions, emails sent)
+- US-129: Add audit log for key actions (login, patient changes, etc.)
+
+### Migration Strategy
+
+1. **Phase 1: Add users table and authentication system**
+   - Create `users` collection
+   - Implement registration/login
+   - Add authentication middleware
+   - Create login UI
+
+2. **Phase 2: Migrate existing data to first user**
+   - Create a default user account (existing therapist)
+   - Add `therapist_id` field to all collections
+   - Set all existing records to the default user's ID
+   - Migrate `google_tokens._id` from 'main' to user-linked documents
+
+3. **Phase 3: Update services and background jobs**
+   - Update all services to work with `therapist_id`
+   - Update calendar sync to loop through users
+   - Update email worker to use per-user tokens
+
+4. **Phase 4: Update frontend**
+   - Add login page
+   - Add authentication to all API calls
+   - Update UI to show user-specific data
+
+5. **Phase 5: Testing & rollout**
+   - Test with multiple user accounts
+   - Verify data isolation between therapists
+   - Deploy to production
+
+### Estimated Complexity
+
+- **Backend Changes:** ~15-20 user stories (2-3 weeks)
+- **Frontend Changes:** ~10-12 user stories (1-2 weeks)
+- **Testing & Migration:** ~1 week
+- **Total Estimated Time:** 4-6 weeks
+
+### Security Considerations
+
+- Use bcrypt for password hashing (min 12 rounds)
+- Implement JWT or session-based authentication
+- Add rate limiting on login endpoints
+- Ensure all API endpoints verify user ownership before returning data
+- Use HTTPS in production
+- Store sensitive environment variables securely
+- Implement CSRF protection for state-changing operations
+
+---
+
 ## Non-Goals (Out of Scope for Version 0)
 
 - Payments, checkout, or receipt generation
-- Multiple Google account support
-- Admin authentication or user management
+- **Multiple therapist support** (planned for Version 1 - see Future Roadmap above)
 - SMS notifications (email only)
 - Custom email templates (fixed minimal format)
 - Session editing or manual session creation
 - Calendar write operations (read-only)
 - Patient self-service portal
 - Mobile app
-- Multi-language support
+- Multi-language support (Hebrew emails only)
 - Recurring session patterns (each event treated individually)
+- Two-factor authentication (2FA)
+- Password reset functionality (can be added in Version 1)
 
 ## Technical Notes
 
@@ -539,6 +751,30 @@ const CONFIG = {
   adminEmail: 'ajr2955@gmail.com'
 };
 ```
+
+### Environment Configuration (.env)
+
+```bash
+# MongoDB Atlas (Cloud Database)
+MONGODB_URI=mongodb+srv://ajr2955:ajr112112@cluster0.m8sppug.mongodb.net/patient_reminders?retryWrites=true&w=majority&appName=Cluster0
+
+# Google OAuth 2.0 Credentials
+GOOGLE_CLIENT_ID=34198667734-cbntmichgmqsjfsl98knuki6snalcvab.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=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
+GOOGLE_REDIRECT_URI=http://localhost:3000/api/auth/google/callback
+```
+
+**MongoDB Atlas Setup:**
+- **Cluster:** cluster0.m8sppug.mongodb.net
+- **Database Name:** patient_reminders
+- **Username:** ajr2955
+- **Password:** ajr112112
+- **Connection Method:** MongoDB Atlas (Cloud - no local installation required)
+- **Collections:** Automatically created on first data insert
+  - `patients`
+  - `calendar_sessions`
+  - `notifications`
+  - `google_tokens`
 
 ### Event Title Parsing Examples
 
@@ -572,22 +808,79 @@ Patient: Hali and Moshe
 Error: [error message]
 ```
 
-### Folder Structure (Suggested)
+### Folder Structure
 
 ```
 /backend
   /src
-    /routes
-    /services
-    /utils
-    /db
-    index.js
+    /routes       # API endpoints
+    /services     # Business logic (calendar, email, reminders)
+    /utils        # Helper functions (parser, matcher)
+    /db           # Database connection and config
+    index.ts      # Express server entry point
 /frontend
   /src
-    /components
-    /pages
-    /api
-    App.jsx
-/migrations
+    /components   # Reusable UI components
+    /pages        # Main screens (Patients, Monitoring, GoogleConnect)
+    App.tsx       # React app entry point
 package.json
+.env              # Environment configuration (not in git)
+```
+
+### Database Collections (MongoDB)
+
+**patients:**
+```javascript
+{
+  _id: ObjectId,
+  name_display: string,
+  phone: string,
+  email: string,
+  hourly_rate: number,
+  is_active: boolean,
+  created_at: Date,
+  updated_at: Date
+}
+```
+
+**calendar_sessions:**
+```javascript
+{
+  _id: ObjectId,
+  google_event_id: string,  // unique
+  summary: string,
+  patient_id: ObjectId | null,
+  start_at: Date,
+  end_at: Date,
+  status: 'scheduled' | 'canceled',
+  last_seen_at: Date
+}
+```
+
+**notifications:**
+```javascript
+{
+  _id: ObjectId,
+  session_id: ObjectId,
+  patient_id: ObjectId,
+  type: 'reminder_24h' | 'reminder_2h',
+  channel: 'email',
+  scheduled_for: Date,
+  sent_at: Date | null,
+  status: 'pending' | 'sent' | 'failed',
+  error_text: string | null,
+  retry_count: number
+}
+```
+
+**google_tokens:**
+```javascript
+{
+  _id: 'main',  // always 'main' (single account)
+  access_token: string,
+  refresh_token: string,
+  expiry_date: number | null,
+  created_at: Date,
+  updated_at: Date
+}
 ```
