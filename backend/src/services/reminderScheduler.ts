@@ -1,19 +1,18 @@
-import { query } from '../db/config.js';
-
-const TIMEZONE = 'Asia/Jerusalem';
+import { ObjectId } from 'mongodb';
+import { getDb } from '../db/config.js';
 
 interface CalendarSession {
-  id: string;
+  _id: ObjectId;
   google_event_id: string;
   summary: string | null;
-  patient_id: string;
+  patient_id: string | null;
   start_at: Date;
   end_at: Date;
   status: 'scheduled' | 'canceled';
 }
 
 interface Notification {
-  id: string;
+  _id?: ObjectId;
   session_id: string;
   patient_id: string;
   type: 'reminder_24h' | 'reminder_2h';
@@ -31,11 +30,6 @@ interface SchedulerResult {
   error?: string;
 }
 
-/**
- * Calculates the scheduled time for a reminder.
- * T1 = start_at - 24 hours
- * T2 = start_at - 2 hours
- */
 function calculateReminderTime(startAt: Date, type: 'reminder_24h' | 'reminder_2h'): Date {
   const reminderTime = new Date(startAt);
   if (type === 'reminder_24h') {
@@ -46,12 +40,6 @@ function calculateReminderTime(startAt: Date, type: 'reminder_24h' | 'reminder_2
   return reminderTime;
 }
 
-/**
- * Creates a notification record if it doesn't already exist.
- * Uses unique constraint on (session_id, type, channel) to prevent duplicates.
- * Only creates notifications where scheduled_for > now.
- * Returns true if notification was created, false if skipped (already exists or in past).
- */
 async function createNotificationIfNotExists(
   sessionId: string,
   patientId: string,
@@ -60,72 +48,68 @@ async function createNotificationIfNotExists(
 ): Promise<boolean> {
   const now = new Date();
 
-  // Only create notifications where scheduled_for > now
   if (scheduledFor <= now) {
     return false;
   }
 
-  try {
-    const result = await query<Notification>(
-      `INSERT INTO notifications (session_id, patient_id, type, channel, scheduled_for, status)
-       VALUES ($1, $2, $3, 'email', $4, 'pending')
-       ON CONFLICT (session_id, type, channel) DO NOTHING
-       RETURNING *`,
-      [sessionId, patientId, type, scheduledFor]
-    );
+  const db = await getDb();
+  const notifications = db.collection<Notification>('notifications');
 
-    // If result has a row, the notification was created
-    return result.length > 0;
-  } catch (error) {
-    // Log error but don't throw - we want to continue processing other notifications
+  try {
+    // Try to insert, will fail if duplicate exists due to unique index
+    await notifications.insertOne({
+      session_id: sessionId,
+      patient_id: patientId,
+      type,
+      channel: 'email',
+      scheduled_for: scheduledFor,
+      sent_at: null,
+      status: 'pending',
+      error_text: null,
+      retry_count: 0,
+    });
+    return true;
+  } catch (error: unknown) {
+    // Duplicate key error means notification already exists
+    if (error && typeof error === 'object' && 'code' in error && error.code === 11000) {
+      return false;
+    }
     console.error(`Error creating notification for session ${sessionId}, type ${type}:`, error);
     return false;
   }
 }
 
-/**
- * Queries sessions that need reminders scheduled.
- * Criteria:
- * - status = 'scheduled'
- * - start_at > now (future sessions)
- * - patient_id IS NOT NULL (matched to a patient)
- */
 async function getSessionsNeedingReminders(): Promise<CalendarSession[]> {
-  const sessions = await query<CalendarSession>(
-    `SELECT id, google_event_id, summary, patient_id, start_at, end_at, status
-     FROM calendar_sessions
-     WHERE status = 'scheduled'
-       AND start_at > NOW()
-       AND patient_id IS NOT NULL
-     ORDER BY start_at ASC`
-  );
+  const db = await getDb();
+  const sessions = db.collection('calendar_sessions');
 
-  return sessions;
+  const now = new Date();
+  const result = await sessions.find({
+    status: 'scheduled',
+    start_at: { $gt: now },
+    patient_id: { $exists: true, $ne: null },
+  }).sort({ start_at: 1 }).toArray();
+
+  return result as unknown as CalendarSession[];
 }
 
-/**
- * Scheduler Service for Reminders
- * Creates reminder notification records for upcoming sessions.
- * For each session, calculates T1 (24h before) and T2 (2h before).
- * Uses unique constraint to prevent duplicate notifications.
- * Can be triggered manually or by scheduler.
- */
 export async function scheduleReminders(): Promise<SchedulerResult> {
   try {
     const sessions = await getSessionsNeedingReminders();
     let notificationsCreated = 0;
 
     for (const session of sessions) {
-      const startAt = new Date(session.start_at);
       const patientId = session.patient_id;
+      if (!patientId) continue; // Skip sessions without patient
 
-      // Calculate reminder times
+      const startAt = new Date(session.start_at);
+      const sessionId = session._id.toString();
+
       const t1 = calculateReminderTime(startAt, 'reminder_24h');
       const t2 = calculateReminderTime(startAt, 'reminder_2h');
 
-      // Create 24h reminder notification
       const created24h = await createNotificationIfNotExists(
-        session.id,
+        sessionId,
         patientId,
         'reminder_24h',
         t1
@@ -134,9 +118,8 @@ export async function scheduleReminders(): Promise<SchedulerResult> {
         notificationsCreated++;
       }
 
-      // Create 2h reminder notification
       const created2h = await createNotificationIfNotExists(
-        session.id,
+        sessionId,
         patientId,
         'reminder_2h',
         t2

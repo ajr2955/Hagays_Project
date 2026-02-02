@@ -1,0 +1,5 @@
+Client ID:
+34198667734-cbntmichgmqsjfsl98knuki6snalcvab.apps.googleusercontent.com
+
+Client secret:
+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

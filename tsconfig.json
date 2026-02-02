@@ -15,6 +15,6 @@
     "resolveJsonModule": true,
     "moduleResolution": "nodenext"
   },
-  "include": ["backend/src/**/*", "migrations/**/*"],
-  "exclude": ["node_modules", "dist"]
+  "include": ["backend/src/**/*"],
+  "exclude": ["node_modules", "dist", "migrations", "backend/src/db/migrate.ts"]
 }

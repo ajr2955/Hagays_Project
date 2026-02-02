@@ -1,7 +1,17 @@
-import { query } from '../db/config.js';
+import { ObjectId } from 'mongodb';
+import { getDb } from '../db/config.js';
 
-interface PatientMatch {
-  id: string;
+interface Patient {
+  _id: ObjectId;
+  name_display: string;
+  is_active: boolean;
+}
+
+/**
+ * Escapes special regex characters in a string
+ */
+function escapeRegex(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 /**
@@ -17,15 +27,16 @@ export async function matchPatientByName(extractedName: string | null): Promise<
     return null;
   }
 
-  const normalizedName = extractedName.trim();
+  const db = await getDb();
+  const patients = db.collection<Patient>('patients');
 
-  const result = await query<PatientMatch>(
-    `SELECT id FROM patients
-     WHERE LOWER(name_display) = LOWER($1)
-     AND is_active = true
-     LIMIT 1`,
-    [normalizedName]
-  );
+  // Case-insensitive exact match using regex
+  const regex = new RegExp(`^${escapeRegex(extractedName.trim())}$`, 'i');
 
-  return result[0]?.id ?? null;
+  const patient = await patients.findOne({
+    name_display: regex,
+    is_active: true,
+  });
+
+  return patient?._id?.toString() ?? null;
 }

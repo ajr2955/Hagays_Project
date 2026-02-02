@@ -1,16 +1,17 @@
 import { google } from 'googleapis';
-import { query } from '../db/config.js';
+import { getDb } from '../db/config.js';
 
 const SCOPES = [
   'https://www.googleapis.com/auth/calendar.readonly',
   'https://www.googleapis.com/auth/gmail.send',
+  'https://www.googleapis.com/auth/userinfo.email',
 ];
 
 interface GoogleToken {
-  id: number;
+  _id?: string;
   access_token: string;
   refresh_token: string;
-  expiry_date: string;
+  expiry_date: number | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -60,23 +61,33 @@ export async function saveTokens(
   refreshToken: string,
   expiryDate: number | null
 ): Promise<void> {
-  await query(
-    `INSERT INTO google_tokens (id, access_token, refresh_token, expiry_date, created_at, updated_at)
-     VALUES (1, $1, $2, $3, NOW(), NOW())
-     ON CONFLICT (id) DO UPDATE SET
-       access_token = $1,
-       refresh_token = $2,
-       expiry_date = $3,
-       updated_at = NOW()`,
-    [accessToken, refreshToken, expiryDate]
+  const db = await getDb();
+  const tokens = db.collection<GoogleToken>('google_tokens');
+
+  const now = new Date();
+  await tokens.updateOne(
+    { _id: 'main' },
+    {
+      $set: {
+        access_token: accessToken,
+        refresh_token: refreshToken,
+        expiry_date: expiryDate,
+        updated_at: now,
+      },
+      $setOnInsert: {
+        created_at: now,
+      },
+    },
+    { upsert: true }
   );
 }
 
 export async function getStoredTokens(): Promise<GoogleToken | null> {
-  const results = await query<GoogleToken>(
-    'SELECT * FROM google_tokens WHERE id = 1'
-  );
-  return results[0] || null;
+  const db = await getDb();
+  const tokens = db.collection<GoogleToken>('google_tokens');
+
+  const result = await tokens.findOne({ _id: 'main' as unknown as undefined });
+  return result;
 }
 
 export async function hasValidTokens(): Promise<boolean> {
@@ -84,11 +95,31 @@ export async function hasValidTokens(): Promise<boolean> {
   return tokens !== null && tokens.access_token !== null;
 }
 
-/**
- * Token refresh utility - checks expiry and refreshes if needed.
- * Returns an authenticated OAuth2 client ready for API calls.
- * This is reusable by Calendar and Gmail services.
- */
+export interface AuthStatus {
+  connected: boolean;
+  email: string | null;
+}
+
+export async function getAuthStatus(): Promise<AuthStatus> {
+  const client = await getAuthenticatedClient();
+
+  if (!client) {
+    return { connected: false, email: null };
+  }
+
+  try {
+    const oauth2 = google.oauth2({ version: 'v2', auth: client });
+    const userInfo = await oauth2.userinfo.get();
+
+    return {
+      connected: true,
+      email: userInfo.data.email || null,
+    };
+  } catch (error) {
+    return { connected: false, email: null };
+  }
+}
+
 export async function getAuthenticatedClient(): Promise<ReturnType<typeof getOAuth2Client> | null> {
   const tokens = await getStoredTokens();
 
@@ -98,38 +129,32 @@ export async function getAuthenticatedClient(): Promise<ReturnType<typeof getOAu
 
   const oauth2Client = getOAuth2Client();
 
-  // Set credentials on the client
   oauth2Client.setCredentials({
     access_token: tokens.access_token,
     refresh_token: tokens.refresh_token,
-    expiry_date: tokens.expiry_date ? Number(tokens.expiry_date) : undefined,
+    expiry_date: tokens.expiry_date || undefined,
   });
 
-  // Check if token is expired or will expire in the next 5 minutes
-  const expiryDate = tokens.expiry_date ? Number(tokens.expiry_date) : null;
-  const bufferMs = 5 * 60 * 1000; // 5 minutes buffer
+  const expiryDate = tokens.expiry_date;
+  const bufferMs = 5 * 60 * 1000;
   const isExpired = expiryDate !== null && Date.now() >= expiryDate - bufferMs;
 
   if (isExpired) {
     try {
-      // Use refresh_token to obtain new access_token
       const { credentials } = await oauth2Client.refreshAccessToken();
 
       if (!credentials.access_token) {
         return null;
       }
 
-      // Update stored tokens after refresh
       await saveTokens(
         credentials.access_token,
-        credentials.refresh_token || tokens.refresh_token, // Keep existing refresh token if not provided
+        credentials.refresh_token || tokens.refresh_token,
         credentials.expiry_date || null
       );
 
-      // Update client with new credentials
       oauth2Client.setCredentials(credentials);
     } catch (error) {
-      // Refresh failed - token may be revoked
       return null;
     }
   }

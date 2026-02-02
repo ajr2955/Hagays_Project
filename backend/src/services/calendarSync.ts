@@ -1,5 +1,6 @@
 import { google, calendar_v3 } from 'googleapis';
-import { query } from '../db/config.js';
+import { ObjectId } from 'mongodb';
+import { getDb } from '../db/config.js';
 import { getAuthenticatedClient } from './googleAuth.js';
 import { extractPatientName } from '../utils/eventTitleParser.js';
 import { matchPatientByName } from '../utils/patientMatcher.js';
@@ -8,7 +9,7 @@ const TIMEZONE = 'Asia/Jerusalem';
 const SYNC_WINDOW_DAYS = 14;
 
 interface CalendarSession {
-  id: string;
+  _id?: ObjectId;
   google_event_id: string;
   summary: string | null;
   patient_id: string | null;
@@ -24,10 +25,6 @@ interface SyncResult {
   error?: string;
 }
 
-/**
- * Calculates the time range for calendar sync.
- * Fetches events from now until SYNC_WINDOW_DAYS in the future.
- */
 function getSyncTimeRange(): { timeMin: string; timeMax: string } {
   const now = new Date();
   const futureDate = new Date(now);
@@ -39,18 +36,10 @@ function getSyncTimeRange(): { timeMin: string; timeMax: string } {
   };
 }
 
-/**
- * Determines if a Google Calendar event is canceled.
- * Events are canceled if their status is 'cancelled'.
- */
 function isEventCanceled(event: calendar_v3.Schema$Event): boolean {
   return event.status === 'cancelled';
 }
 
-/**
- * Upserts a calendar session into the database.
- * Uses ON CONFLICT to update existing records by google_event_id.
- */
 async function upsertSession(
   googleEventId: string,
   summary: string | null,
@@ -58,39 +47,38 @@ async function upsertSession(
   startAt: Date,
   endAt: Date,
   status: 'scheduled' | 'canceled'
-): Promise<CalendarSession> {
-  const result = await query<CalendarSession>(
-    `INSERT INTO calendar_sessions (google_event_id, summary, patient_id, start_at, end_at, status, last_seen_at)
-     VALUES ($1, $2, $3, $4, $5, $6, NOW())
-     ON CONFLICT (google_event_id) DO UPDATE SET
-       summary = $2,
-       patient_id = $3,
-       start_at = $4,
-       end_at = $5,
-       status = $6,
-       last_seen_at = NOW()
-     RETURNING *`,
-    [googleEventId, summary, patientId, startAt, endAt, status]
-  );
+): Promise<void> {
+  const db = await getDb();
+  const sessions = db.collection<CalendarSession>('calendar_sessions');
 
-  return result[0];
+  await sessions.updateOne(
+    { google_event_id: googleEventId },
+    {
+      $set: {
+        summary,
+        patient_id: patientId,
+        start_at: startAt,
+        end_at: endAt,
+        status,
+        last_seen_at: new Date(),
+      },
+      $setOnInsert: {
+        google_event_id: googleEventId,
+      },
+    },
+    { upsert: true }
+  );
 }
 
-/**
- * Processes a single Google Calendar event.
- * Extracts patient name, matches to patient, and upserts the session.
- */
 async function processEvent(event: calendar_v3.Schema$Event): Promise<void> {
   const googleEventId = event.id;
   if (!googleEventId) {
-    return; // Skip events without ID
+    return;
   }
 
   const summary = event.summary || null;
   const status = isEventCanceled(event) ? 'canceled' : 'scheduled';
 
-  // Parse start and end times
-  // Events can have dateTime (specific time) or date (all-day events)
   const startAt = event.start?.dateTime
     ? new Date(event.start.dateTime)
     : event.start?.date
@@ -104,10 +92,9 @@ async function processEvent(event: calendar_v3.Schema$Event): Promise<void> {
       : null;
 
   if (!startAt || !endAt) {
-    return; // Skip events without valid times
+    return;
   }
 
-  // Extract patient name from summary and match to patient
   let patientId: string | null = null;
   if (summary && status === 'scheduled') {
     const extractedName = extractPatientName(summary);
@@ -119,12 +106,6 @@ async function processEvent(event: calendar_v3.Schema$Event): Promise<void> {
   await upsertSession(googleEventId, summary, patientId, startAt, endAt, status);
 }
 
-/**
- * Calendar Sync Service
- * Fetches events from Google Calendar API for the next 14 days,
- * extracts patient names, matches to patients, and upserts sessions.
- * Can be triggered manually or by scheduler.
- */
 export async function syncCalendar(): Promise<SyncResult> {
   const oauth2Client = await getAuthenticatedClient();
 
@@ -143,7 +124,6 @@ export async function syncCalendar(): Promise<SyncResult> {
   let pageToken: string | undefined;
 
   try {
-    // Fetch all events using pagination
     do {
       const response = await calendar.events.list({
         calendarId: 'primary',
@@ -152,9 +132,9 @@ export async function syncCalendar(): Promise<SyncResult> {
         timeZone: TIMEZONE,
         singleEvents: true,
         orderBy: 'startTime',
-        maxResults: 250, // Max allowed per request
+        maxResults: 250,
         pageToken,
-        showDeleted: true, // Include canceled events to update their status
+        showDeleted: true,
       });
 
       const events = response.data.items || [];

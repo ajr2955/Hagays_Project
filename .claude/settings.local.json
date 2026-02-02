@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run typecheck:*)",
+      "Bash(npm install:*)",
+      "Bash(psql:*)",
+      "Bash(npm run build:*)",
+      "Bash(timeout 10 node:*)",
+      "Bash(npm run dev:*)",
+      "Bash(node -e:*)",
+      "Bash(node reset-notifications.js:*)",
+      "Bash(del \"C:\\\\Users\\\\שחר הרשטיג\\\\Desktop\\\\Hagay_Project\\\\reset-notifications.js\")",
+      "Bash(cd:*)"
+    ]
+  }
+}

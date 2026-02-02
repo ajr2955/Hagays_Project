@@ -5,9 +5,22 @@ import {
   getPatientById,
   updatePatient,
   deactivatePatient,
+  searchPatients,
 } from '../services/patientService.js';
 
 const router = Router();
+
+// GET /api/patients/search - Search patients by name/email/phone
+router.get('/search', async (req: Request, res: Response) => {
+  const q = (req.query.q as string) || '';
+
+  try {
+    const patients = await searchPatients(q);
+    res.json(patients);
+  } catch (error) {
+    res.status(500).json({ success: false, error: 'Failed to search patients' });
+  }
+});
 
 // POST /api/patients - Create a new patient
 router.post('/', async (req: Request, res: Response) => {

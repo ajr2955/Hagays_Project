@@ -3,13 +3,13 @@ import { scheduleReminders } from './reminderScheduler.js';
 import { sendPendingEmails } from './emailWorker.js';
 
 /**
- * Configuration constants for job intervals (in milliseconds).
- * Easy to adjust as needed.
+ * Configuration constants for job intervals (in minutes).
+ * Can be overridden via environment variables.
  */
 const CONFIG = {
-  calendarSyncIntervalMinutes: 5,
-  schedulerIntervalMinutes: 5,
-  emailWorkerIntervalMinutes: 1,
+  calendarSyncIntervalMinutes: Number(process.env.CALENDAR_SYNC_INTERVAL_MINUTES) || 2,
+  schedulerIntervalMinutes: Number(process.env.SCHEDULER_INTERVAL_MINUTES) || 2,
+  emailWorkerIntervalMinutes: Number(process.env.EMAIL_WORKER_INTERVAL_MINUTES) || 1,
 };
 
 // Convert minutes to milliseconds
